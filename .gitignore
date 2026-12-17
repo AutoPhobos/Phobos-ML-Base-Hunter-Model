@@ -11,6 +11,7 @@ build/
 # Collected chunk dumps and the tensors built from them stay local unless deliberately added
 data/raw/
 data/*.bin
+data/*.pbhd
 data/*.jsonl
 !data/fixtures/
 
