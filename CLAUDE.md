@@ -179,7 +179,7 @@ use.
   `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
   automatic weight (about 5 here) multiplies every non-zero label's positive term and
   pushes all chances up.
-- `models/prop-v2.pbhm`: test precision 0.98, recall 0.88, F1 0.93 at 0.65 (recall was 0.60 at 0.7 with the stricter numbers; the diagonal skip changed the random draws, so expect a few points either way between runs). The misses are
+- `models/prop-v2.pbhm`: test precision 0.98, recall 0.89, F1 0.93 at 0.65 (recall was 0.60 at 0.7 with the stricter numbers; the diagonal skip changed the random draws, so expect a few points either way between runs). The misses are
   mostly two-signal chunks, labelled 0.75, that the model puts just under 0.7: the label
   sits close to the cut. With the stricter numbers two signals are 0.72 and a neat row
   exactly 0.70, so a well-calibrated model lands on either side of 0.7 for those chunks:
@@ -192,8 +192,14 @@ use.
   the client, which is frozen.
 - **A model trained on rule-made labels learns the rule.** It cannot be better than the
   rule. Real labelled chunks are what can move it past it.
-- Waiting on the user's review of `review/prop-v2.html`. Its questions: cobblestone and
-  stone bricks underground as uncommon.
+- **Underground cobblestone and stone bricks count as uncommon** (user, 2026-12-17):
+  `U_ROOM` = 20 of them, Overworld, when most chests and shulkers are more than 1 below
+  the heightmap and the chunk has none of `NATURAL_ROOM_SIGNS` (mossy cobblestone,
+  spawner, cobweb, end portal frame, monster egg, iron bars). The dump has counts, not
+  positions, for ordinary blocks, so "underground" is read from the storage. Measured:
+  stash walls 97 -> 99 %, chest rooms 94 -> 98 %, junk still 0 %.
+- Every question on the v2 page is answered. Next: real chunks labelled in game, to check
+  the rule against 5b5t; the client stays frozen until the user says otherwise.
 
 ## Open questions for the user
 

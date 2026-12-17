@@ -205,6 +205,14 @@ class Rule(unittest.TestCase):
         self.assertFalse(short.neat)
         self.assertLess(short.probability, rule.REPORT_AT)
 
+    def test_cobblestone_counts_underground_but_not_in_a_dungeon(self):
+        stash = [["minecraft:chest", x, 20, 4] for x in (0, 1)]  # dug in: the heightmap is 64
+        room = {"minecraft:stone": 9000, "minecraft:cobblestone": 60}
+        self.assertTrue(rule.signals(_dump(stash, room)).uncommon)
+        self.assertFalse(rule.signals(_dump(stash, dict(room, **{"minecraft:mossy_cobblestone": 20}))).uncommon)
+        surface = [["minecraft:chest", x, 64, 4] for x in (0, 1)]
+        self.assertFalse(rule.signals(_dump(surface, room)).uncommon)  # a village's cobblestone
+
     def test_ender_chests_are_never_placement(self):
         wall = [["minecraft:ender_chest", x, 64, 3] for x in range(12)]
         sig = rule.signals(_dump(wall, {"minecraft:stone": 9000, "minecraft:obsidian": 40}))

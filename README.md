@@ -124,8 +124,9 @@ from three signals it reads off the finished chunk:
 
 - **P, placement:** storage placed like a stash (4 touching, or 6 with at most a block of gap);
 - **M, combination:** more than one kind of storage (at least 2 of the second kind);
-- **U, uncommon blocks:** blocks that do not generate in that dimension (16+ obsidian, or 4+
-  of a list).
+- **U, uncommon blocks:** blocks that do not generate in that dimension (16+ obsidian, 4+ of a
+  list, or 20+ cobblestone and stone bricks with the storage underground and no dungeon or
+  stronghold signs).
 
 Chance of a base: all three 90 %, placement and one other 72 %, a neat row alone 70 %,
 combination and uncommon without placement 25 %, one 5 %, none 1 %. Reported at 65 %, so two signals are reported when

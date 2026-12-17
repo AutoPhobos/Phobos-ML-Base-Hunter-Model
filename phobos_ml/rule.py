@@ -63,6 +63,16 @@ M_SECOND_KIND = 2
 U_OBSIDIAN = 16
 #: Blocks of the dimension's uncommon list (obsidian excluded) that together are a sign.
 U_OTHER = 4
+#: Overworld only: this many cobblestone and stone bricks count as uncommon when the chunk's chests and
+#: shulkers are mostly underground and nothing in it says dungeon or stronghold (user, 2026-12-17:
+#: "count them underground"). The dump has counts, not positions, for ordinary blocks, so "underground"
+#: is read from where the storage is - a cobblestone house on the surface next to a dug-in stash
+#: counts too.
+U_ROOM = 20
+ROOM_BLOCKS = ("minecraft:cobblestone", "minecraft:stonebrick")
+#: Blocks that only dungeons and strongholds bring with cobblestone and stone bricks.
+NATURAL_ROOM_SIGNS = ("minecraft:mossy_cobblestone", "minecraft:mob_spawner", "minecraft:web",
+                      "minecraft:end_portal_frame", "minecraft:monster_egg", "minecraft:iron_bars")
 
 _OVERWORLD_UNCOMMON = {
     # Placed by players only, in 1.12 Overworld terrain and structures. Left out on purpose, because
@@ -103,6 +113,7 @@ class Signals:
     kinds: dict
     obsidian: int
     uncommon_other: int
+    room: int  # cobblestone and stone bricks counted (0 unless the underground rule applies)
 
     @property
     def count(self) -> int:
@@ -179,6 +190,13 @@ def _longest_row(cells: list[tuple[int, int, int]]) -> int:
     return best
 
 
+def _mostly_underground(cells: list[tuple[int, int, int]], heightmap: list) -> bool:
+    if not cells or len(heightmap) != 256:
+        return False
+    below = sum(1 for x, y, z in cells if y < heightmap[z * 16 + x] - 1)
+    return below * 2 > len(cells)
+
+
 def signals(dump: dict) -> Signals:
     cells = []
     kinds = {"chest": 0, "shulker": 0, "ender": 0}
@@ -203,9 +221,13 @@ def signals(dump: dict) -> Signals:
     uncommon_names = _NETHER_UNCOMMON if dump.get("dimension") == -1 else _OVERWORLD_UNCOMMON
     obsidian = blocks.get("minecraft:obsidian", 0)
     other = sum(n for name, n in blocks.items() if name.startswith("minecraft:") and name[10:] in uncommon_names)
-    uncommon = obsidian >= U_OBSIDIAN or other >= U_OTHER
+    room = 0
+    if (dump.get("dimension") == 0 and _mostly_underground(cells, dump.get("heightmap", []))
+            and not any(blocks.get(name, 0) for name in NATURAL_ROOM_SIGNS)):
+        room = sum(blocks.get(name, 0) for name in ROOM_BLOCKS)
+    uncommon = obsidian >= U_OBSIDIAN or other >= U_OTHER or room >= U_ROOM
 
-    return Signals(placement, combination, uncommon, neat, face, loose, row, kinds, obsidian, other)
+    return Signals(placement, combination, uncommon, neat, face, loose, row, kinds, obsidian, other, room)
 
 
 def probability(dump: dict) -> float:

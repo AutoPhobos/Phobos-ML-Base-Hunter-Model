@@ -166,7 +166,9 @@ obsidian, or at least {rule.U_OTHER} of the list below. Overworld: bed, furnace,
 anvil, brewing stand, beacon, hopper, glowstone, netherrack, quartz, concrete, wool, glass, stained glass, sea
 lantern, end stone, purpur, redstone parts, ore blocks and more. Not counted, because world generation places
 them: bookshelves, stone bricks, planks, cobblestone, torches, terracotta, TNT, crops, glass panes, rails. A
-few obsidian (up to 12, where cave water met lava) is natural. Nether: Overworld blocks - stone, cobblestone,
+few obsidian (up to 12, where cave water met lava) is natural. Underground cobblestone and stone bricks count too (your answer): at least
+{rule.U_ROOM} of them when most of the chunk's chests and shulkers are below the surface and nothing in the chunk says
+dungeon or stronghold (mossy cobblestone, a spawner, cobwebs, iron bars, portal frames). Nether: Overworld blocks - stone, cobblestone,
 glass, planks, wool, bed, crafting table, furnace and so on.</td></tr>
 </tbody></table>
 <p>Chance of a base, by which signals a chunk has:</p>
@@ -207,10 +209,7 @@ the rule.</p>
         out.append(f"<p class='muted'>Trial training (Mojo trainer, its own test split):</p><pre>{html.escape(train_text)}</pre>")
 
     out.append("""<h2>Questions for you</h2>
-<p>Your answers decided everything above. These are the places where they leave a gap.</p>
-<div class="q"><b>1. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
-villages and strongholds generate them. Underground, a cobblestone room is usually a player's. Count it
-when it is not next to mossy cobblestone or a spawner?</div>
+<p>All of them are answered. Next: real chunks labelled in game, to check the rule against 5b5t.</p>
 """)
 
     out.append("<h2>Examples</h2>")
