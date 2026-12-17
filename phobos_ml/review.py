@@ -208,10 +208,9 @@ the rule.</p>
 
     out.append("""<h2>Questions for you</h2>
 <p>Your answers decided everything above. These are the places where they leave a gap.</p>
-<div class="q"><b>1. The numbers.</b> All three = 92%, two = 60%, one = 12%, none = 3%. Do they feel right?</div>
-<div class="q"><b>2. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
+<div class="q"><b>1. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
 four axes?</div>
-<div class="q"><b>3. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
+<div class="q"><b>2. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
 villages and strongholds generate them. Underground, a cobblestone room is usually a player's. Count it
 when it is not next to mossy cobblestone or a spawner?</div>
 """)

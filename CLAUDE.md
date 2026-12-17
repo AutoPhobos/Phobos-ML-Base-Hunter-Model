@@ -152,15 +152,16 @@ use.
 
 - `phobos_ml/rule.py` turns those answers into three signals read off the dump itself -
   placement (P), combination (M), uncommon blocks for the dimension (U) - and a chance of a
-  base: all three 92 %, placement and one other 75 %, M+U without placement 35 %, one
-  12 %, none 3 %. `REPORT_AT` = 0.7. **Two signals are reported** (user, 2026-12-17,
+  base: all three 90 %, placement and one other 72 %, a neat row alone 70 %, M+U without
+  placement 25 %, one 5 %, none 1 % (the user's "stricter overall" numbers; first version
+  was 92/75/75/35/12/3). `REPORT_AT` = 0.7. **Two signals are reported** (user, 2026-12-17,
   answering the v2 page). Placement is required for that, and ender chests never count
   towards placement - proposed by Claude, confirmed by the user ("keep both limits"), measured: any two signals would report 54 % of
   spawn litter (M+U) and 23 % of obsidian builds, and P+U would report 16 % of ender chest
   spam. With both, every junk scene is at 0 % and the base scenes at 59-100 %.
 - **A neat row of one kind is a stash** (user, 2026-12-17): `NEAT_ROW` = 6 chests or
   shulkers in one straight line on one level, gaps of at most one block, counts as
-  placement and on its own is reported (0.75, "a neat row, nothing else"). `signals`
+  placement and on its own is reported ("a neat row, nothing else", exactly at the threshold). `signals`
   gets " row" appended. Measured: chest rooms 70 -> 94 % reported, stash walls 93 -> 97 %,
   every junk scene still 0 % (ender chests are not in rows either). The constants are at the top of the file and the review page reads
   them, so a change shows up there.
@@ -175,16 +176,20 @@ use.
   `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
   automatic weight (about 5 here) multiplies every non-zero label's positive term and
   pushes all chances up.
-- `models/prop-v2.pbhm`: test precision 0.97, recall 0.81, F1 0.88 at 0.7 (after the neat-row change). The misses are
+- `models/prop-v2.pbhm`: test precision 0.97, recall 0.60, F1 0.74 at 0.7 (with the stricter numbers; it was recall 0.81 at 92/75/75). The misses are
   mostly two-signal chunks, labelled 0.75, that the model puts just under 0.7: the label
-  sits close to the cut. Not 100 % like
+  sits close to the cut. With the stricter numbers two signals are 0.72 and a neat row
+  exactly 0.70, so a well-calibrated model lands on either side of 0.7 for those chunks:
+  the rule reports the same chunks as before, the model finds far fewer. Lowering the
+  report threshold a little (0.65) would fix that without changing which chunks the rule
+  calls a base; asked the user. Not 100 % like
   v1, because the labels now sit on sharp edges (16 obsidian, groups of 4 and 6) that the
   71 features only approximate - in particular there is no feature for the one-gap
   "loose group". Adding the signals as features would be a schema change, which needs
   the client, which is frozen.
 - **A model trained on rule-made labels learns the rule.** It cannot be better than the
   rule. Real labelled chunks are what can move it past it.
-- Waiting on the user's review of `review/prop-v2.html`. Its questions: the probability numbers; diagonal highways in the axis skip; cobblestone and
+- Waiting on the user's review of `review/prop-v2.html`. Its questions: diagonal highways in the axis skip; cobblestone and
   stone bricks underground as uncommon.
 
 ## Open questions for the user

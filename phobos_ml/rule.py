@@ -28,13 +28,15 @@ ENDER = "minecraft:ender_chest"
 #: signals, not only three. Placement must be one of the two: without it, mixed storage dropped about
 #: among grief obsidian (spawn litter) would be reported - "the combination and the placement make it
 #: a potential base".
+#: Numbers: the user's "stricter overall" choice (2026-12-17). Two signals and a neat row sit just at
+#: or above the report threshold.
 PROBABILITY = {
-    "all three": 0.92,
-    "placement and one other": 0.75,
-    "a neat row, nothing else": 0.75,
-    "combination and uncommon, no placement": 0.35,
-    "one": 0.12,
-    "none": 0.03,
+    "all three": 0.90,
+    "placement and one other": 0.72,
+    "a neat row, nothing else": 0.70,
+    "combination and uncommon, no placement": 0.25,
+    "one": 0.05,
+    "none": 0.01,
 }
 #: The report threshold: report a chunk at or above this.
 REPORT_AT = 0.70
