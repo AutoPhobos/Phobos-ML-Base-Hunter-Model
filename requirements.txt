@@ -1,0 +1,2 @@
+# The Mojo toolchain (compiler, `mojo run`, `mojo build`). From PyPI, no other index needed.
+mojo==1.3.0

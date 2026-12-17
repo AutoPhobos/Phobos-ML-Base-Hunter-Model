@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Mojo build output
+build/
+*.mojopkg
+
+# Collected chunk dumps and the tensors built from them stay local unless deliberately added
+data/raw/
+data/*.bin
+data/*.jsonl
+!data/fixtures/
+
+# Training runs
+runs/

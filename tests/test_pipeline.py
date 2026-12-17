@@ -1,0 +1,162 @@
+"""Checks for the whole pipeline. ``python3 -m unittest discover -s tests`` (scripts/check.sh runs it).
+
+The Mojo tests need the built binary (``build/phobos-model``, or ``$PHOBOS_MODEL_BIN``)
+and are skipped without it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+from phobos_ml import features, formats, model_ref, synthetic
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURES = os.path.join(ROOT, "data", "fixtures")
+BIN = os.environ.get("PHOBOS_MODEL_BIN", os.path.join(ROOT, "build", "phobos-model"))
+
+
+def load_jsonl(path):
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def run_bin(*args):
+    result = subprocess.run([BIN, *args], capture_output=True, text=True, cwd=ROOT)
+    if result.returncode != 0:
+        raise AssertionError(f"{' '.join(args)} failed:\n{result.stdout}\n{result.stderr}")
+    return result.stdout
+
+
+class Features(unittest.TestCase):
+    def test_names_are_unique_and_counted(self):
+        self.assertEqual(len(set(features.FEATURE_NAMES)), features.N_FEATURES)
+
+    def test_schema_file_is_current(self):
+        with open(os.path.join(ROOT, "schema", "features-v1.json"), encoding="utf-8") as f:
+            doc = json.load(f)
+        self.assertEqual(doc["schema"], features.SCHEMA_VERSION)
+        self.assertEqual([e["name"] for e in doc["features"]], features.FEATURE_NAMES,
+                         "schema/features-v1.json is stale: python -m phobos_ml schema")
+
+    def test_fixtures_give_the_recorded_vectors(self):
+        # These vectors are what the client's Kotlin port must reproduce. A change here is a schema change.
+        dumps = load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl"))
+        expected = load_jsonl(os.path.join(FIXTURES, "expected-v1.jsonl"))
+        self.assertEqual(len(dumps), len(expected))
+        for dump, want in zip(dumps, expected):
+            got = features.extract(dump)
+            self.assertEqual(len(got), features.N_FEATURES)
+            for name, a, b in zip(features.FEATURE_NAMES, got, want["features"]):
+                self.assertAlmostEqual(a, b, places=9, msg=f"chunk {dump['chunk']} {name}")
+
+    def test_spam_and_stash_differ_where_it_matters(self):
+        spam, stash, _ = (features.extract(d) for d in load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl")))
+        i = features.FEATURE_NAMES.index
+        self.assertEqual(spam[i("storage.ender_ratio")], 1.0)
+        self.assertEqual(spam[i("storage.adjacent_ratio")], 0.0)
+        self.assertEqual(stash[i("storage.adjacent_ratio")], 1.0)
+        self.assertEqual(stash[i("storage.largest_cluster_ratio")], 1.0)
+        self.assertEqual(stash[i("storage.underground_ratio")], 1.0)
+        self.assertEqual(stash[i("entities.item_frames")], features._log1p(2))  # the player is not counted
+
+    def test_empty_chunk_is_all_zero_storage(self):
+        empty = features.extract(load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl"))[2])
+        for name, v in zip(features.FEATURE_NAMES, empty):
+            if name.startswith("storage."):
+                self.assertEqual(v, 0.0, name)
+
+    def test_unknown_format_is_refused(self):
+        with self.assertRaises(ValueError):
+            features.extract({"format": 2, "chunk": [0, 0]})
+
+
+class Formats(unittest.TestCase):
+    def test_dataset_round_trip(self):
+        rows = [features.extract(d) for d in synthetic.generate(20, seed=5)]
+        labels = [float(i % 2) for i in range(20)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "d.pbhd")
+            formats.write_dataset(path, features.SCHEMA_VERSION, rows, labels)
+            schema, rows2, labels2 = formats.read_dataset(path)
+        self.assertEqual(schema, features.SCHEMA_VERSION)
+        self.assertEqual(labels2, labels)
+        for a, b in zip(rows, rows2):
+            for x, y in zip(a, b):
+                self.assertAlmostEqual(x, y, places=5)
+
+    def test_shipped_untrained_model_reads(self):
+        model = formats.read_model(os.path.join(ROOT, "models", "untrained.pbhm"))
+        self.assertEqual(model.schema, features.SCHEMA_VERSION)
+        self.assertEqual(model.sizes[0], features.N_FEATURES)
+        self.assertEqual(model.sizes[-1], 1)
+        self.assertEqual(model.threshold, 0.5)
+        self.assertEqual(model.mean, [0.0] * features.N_FEATURES)
+        self.assertEqual(model.std, [1.0] * features.N_FEATURES)
+
+    def test_mojo_constants_match_python(self):
+        with open(os.path.join(ROOT, "model", "main.mojo"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertEqual(int(re.search(r"comptime SCHEMA_VERSION = (\d+)", src).group(1)), features.SCHEMA_VERSION)
+        self.assertEqual(int(re.search(r"comptime N_FEATURES = (\d+)", src).group(1)), features.N_FEATURES)
+
+
+@unittest.skipUnless(os.path.exists(BIN), f"no Mojo binary at {BIN}: scripts/check.sh builds it")
+class Mojo(unittest.TestCase):
+    def test_gradcheck(self):
+        self.assertIn("gradcheck passed", run_bin("gradcheck"))
+
+    def test_init_is_reproducible_and_matches_the_shipped_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = os.path.join(tmp, "a.pbhm"), os.path.join(tmp, "b.pbhm")
+            run_bin("init", "-o", a)
+            run_bin("init", "-o", b, "--seed", "8")
+            with open(a, "rb") as f:
+                fresh = f.read()
+            with open(os.path.join(ROOT, "models", "untrained.pbhm"), "rb") as f:
+                shipped = f.read()
+            with open(b, "rb") as f:
+                other = f.read()
+        self.assertEqual(fresh, shipped, "models/untrained.pbhm is not what `init` makes: rebuild it")
+        self.assertNotEqual(fresh, other)
+
+    def test_mojo_and_python_agree(self):
+        dumps = synthetic.generate(200, seed=9)
+        rows = [features.extract(d) for d in dumps]
+        labels = [features.label_of(d) for d in dumps]
+        with tempfile.TemporaryDirectory() as tmp:
+            data, probs, trained = (os.path.join(tmp, n) for n in ("d.pbhd", "p.txt", "t.pbhm"))
+            formats.write_dataset(data, features.SCHEMA_VERSION, rows, labels)
+            # Once on the untrained model, once on a trained one (non-trivial mean/std and threshold).
+            for model_path in (os.path.join(ROOT, "models", "untrained.pbhm"), trained):
+                if model_path == trained:
+                    run_bin("train", data, "-o", trained, "--epochs", "5")
+                run_bin("predict", model_path, data, "--out", probs)
+                with open(probs) as f:
+                    mojo = [float(line) for line in f]
+                model = formats.read_model(model_path)
+                worst = max(abs(model_ref.probability(model, x) - p) for x, p in zip(rows, mojo))
+                self.assertLess(worst, 1e-5, model_path)
+
+    def test_training_learns_the_synthetic_task(self):
+        # Synthetic data is easy by construction; this shows the trainer works, not that a model is good.
+        dumps = synthetic.generate(1500, seed=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            data, trained = os.path.join(tmp, "d.pbhd"), os.path.join(tmp, "t.pbhm")
+            formats.write_dataset(data, features.SCHEMA_VERSION, [features.extract(d) for d in dumps],
+                                  [features.label_of(d) for d in dumps])
+            out = run_bin("train", data, "-o", trained, "--epochs", "30")
+            model = formats.read_model(trained)
+        f1 = float(re.search(r"test \(never trained or tuned on\):.*F1 ([0-9.e-]+)", out).group(1))
+        self.assertGreater(f1, 0.95, out)
+        spam, stash, _ = (features.extract(d) for d in load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl")))
+        self.assertLess(model_ref.probability(model, spam), model.threshold)
+        self.assertGreaterEqual(model_ref.probability(model, stash), model.threshold)
+
+
+if __name__ == "__main__":
+    unittest.main()

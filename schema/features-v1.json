@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "count": 71,
+  "features": [
+    {
+      "index": 0,
+      "name": "blocks.shulker_boxes",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 1,
+      "name": "blocks.chests",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 2,
+      "name": "blocks.trapped_chests",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 3,
+      "name": "blocks.ender_chests",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 4,
+      "name": "blocks.hoppers",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 5,
+      "name": "blocks.dispensers_droppers",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 6,
+      "name": "blocks.furnaces",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 7,
+      "name": "blocks.crafting_tables",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 8,
+      "name": "blocks.enchanting_tables",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 9,
+      "name": "blocks.anvils",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 10,
+      "name": "blocks.brewing_stands",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 11,
+      "name": "blocks.beacons",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 12,
+      "name": "blocks.beds",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 13,
+      "name": "blocks.bookshelves",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 14,
+      "name": "blocks.obsidian",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 15,
+      "name": "blocks.glass",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 16,
+      "name": "blocks.stained_glass",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 17,
+      "name": "blocks.wool",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 18,
+      "name": "blocks.carpet",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 19,
+      "name": "blocks.concrete",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 20,
+      "name": "blocks.terracotta",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 21,
+      "name": "blocks.planks",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 22,
+      "name": "blocks.stone_bricks",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 23,
+      "name": "blocks.quartz",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 24,
+      "name": "blocks.light",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 25,
+      "name": "blocks.signs",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 26,
+      "name": "blocks.doors",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 27,
+      "name": "blocks.ladders",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 28,
+      "name": "blocks.rails",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 29,
+      "name": "blocks.redstone",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 30,
+      "name": "blocks.pistons",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 31,
+      "name": "blocks.valuable_blocks",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 32,
+      "name": "blocks.farm",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 33,
+      "name": "blocks.portals",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 34,
+      "name": "blocks.stone",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 35,
+      "name": "blocks.dirt_sand",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 36,
+      "name": "blocks.netherrack",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 37,
+      "name": "blocks.water",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 38,
+      "name": "blocks.lava",
+      "description": "log(1 + number of these blocks in the chunk)"
+    },
+    {
+      "index": 39,
+      "name": "blocks.total",
+      "description": "log(1 + non-air blocks in the chunk)"
+    },
+    {
+      "index": 40,
+      "name": "blocks.player_made_ratio",
+      "description": "player-made blocks / non-air blocks"
+    },
+    {
+      "index": 41,
+      "name": "entities.item_frames",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 42,
+      "name": "entities.armor_stands",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 43,
+      "name": "entities.storage_minecarts",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 44,
+      "name": "entities.pack_animals",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 45,
+      "name": "entities.horses",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 46,
+      "name": "entities.villagers",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 47,
+      "name": "entities.items",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 48,
+      "name": "entities.paintings",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 49,
+      "name": "entities.end_crystals",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 50,
+      "name": "entities.pets",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 51,
+      "name": "entities.boats",
+      "description": "log(1 + number of these entities in the chunk)"
+    },
+    {
+      "index": 52,
+      "name": "entities.total",
+      "description": "log(1 + entities in the chunk, players excluded)"
+    },
+    {
+      "index": 53,
+      "name": "storage.total",
+      "description": "log(1 + shulker boxes, chests, trapped chests and ender chests)"
+    },
+    {
+      "index": 54,
+      "name": "storage.shulker_ratio",
+      "description": "shulker boxes / storage blocks (0 with none)"
+    },
+    {
+      "index": 55,
+      "name": "storage.chest_ratio",
+      "description": "chests and trapped chests / storage blocks"
+    },
+    {
+      "index": 56,
+      "name": "storage.ender_ratio",
+      "description": "ender chests / storage blocks"
+    },
+    {
+      "index": 57,
+      "name": "storage.kinds",
+      "description": "number of storage kinds present (shulker, chest, ender) / 3"
+    },
+    {
+      "index": 58,
+      "name": "storage.adjacent_ratio",
+      "description": "storage blocks touching another storage block on a face / storage blocks"
+    },
+    {
+      "index": 59,
+      "name": "storage.largest_cluster",
+      "description": "log(1 + size of the largest face-connected group of storage blocks)"
+    },
+    {
+      "index": 60,
+      "name": "storage.largest_cluster_ratio",
+      "description": "largest group / storage blocks"
+    },
+    {
+      "index": 61,
+      "name": "storage.largest_layer_ratio",
+      "description": "most storage blocks on one y level / storage blocks"
+    },
+    {
+      "index": 62,
+      "name": "storage.y_mean",
+      "description": "mean y of storage blocks / 256"
+    },
+    {
+      "index": 63,
+      "name": "storage.y_spread",
+      "description": "(max y - min y) of storage blocks / 256"
+    },
+    {
+      "index": 64,
+      "name": "storage.xz_spread",
+      "description": "(x extent + z extent) of storage blocks / 30"
+    },
+    {
+      "index": 65,
+      "name": "storage.underground_ratio",
+      "description": "storage blocks more than 1 below the surface height of their column / storage blocks"
+    },
+    {
+      "index": 66,
+      "name": "storage.bedrock_level_ratio",
+      "description": "storage blocks at y <= 5 / storage blocks"
+    },
+    {
+      "index": 67,
+      "name": "place.overworld",
+      "description": "1 in the Overworld"
+    },
+    {
+      "index": 68,
+      "name": "place.nether",
+      "description": "1 in the Nether"
+    },
+    {
+      "index": 69,
+      "name": "place.end",
+      "description": "1 in the End"
+    },
+    {
+      "index": 70,
+      "name": "place.distance",
+      "description": "log(1 + max(|x|, |z|) of the chunk centre in blocks) / 15"
+    }
+  ]
+}
