@@ -155,7 +155,7 @@ use.
   base: all three 92 %, placement and one other 75 %, M+U without placement 35 %, one
   12 %, none 3 %. `REPORT_AT` = 0.7. **Two signals are reported** (user, 2026-12-17,
   answering the v2 page). Placement is required for that, and ender chests never count
-  towards placement - both Claude's call, measured: any two signals would report 54 % of
+  towards placement - proposed by Claude, confirmed by the user ("keep both limits"), measured: any two signals would report 54 % of
   spawn litter (M+U) and 23 % of obsidian builds, and P+U would report 16 % of ender chest
   spam. With both, every junk scene is at 0 % and the base scenes at 59-100 %. The constants are at the top of the file and the review page reads
   them, so a change shows up there.
@@ -179,8 +179,7 @@ use.
   the client, which is frozen.
 - **A model trained on rule-made labels learns the rule.** It cannot be better than the
   rule. Real labelled chunks are what can move it past it.
-- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether requiring
-  placement for two signals and leaving ender chests out of placement is right; whether
+- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether
   neat placement of one kind is a stash; the probability numbers; diagonal highways in the axis skip; cobblestone and
   stone bricks underground as uncommon.
 

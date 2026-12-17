@@ -170,7 +170,7 @@ glass, planks, wool, bed, crafting table, furnace and so on.</td></tr>
 <p>Chance of a base, by which signals a chunk has:</p>
 <table><thead><tr><th>Signals</th><th class="num">Chance of a base</th><th>Reported</th></tr></thead>
 <tbody>{"".join(f'<tr><td>{html.escape(k)}</td><td class="num">{p:.0%}</td><td>{"yes" if p >= rule.REPORT_AT else "no"}</td></tr>' for k, p in rule.PROBABILITY.items())}</tbody></table>
-<p>Reported at {rule.REPORT_AT:.0%} or more. <b>Two signals are reported (your choice) when placement is one of them.</b>
+<p>Reported at {rule.REPORT_AT:.0%} or more. <b>Two signals are reported when placement is one of them (your choice, both limits confirmed).</b>
 Without placement, mixed storage dropped about among grief obsidian - spawn litter - would be reported: about
 half of those chunks. Ender chests never count towards placement, so a neat ender chest wall next to obsidian is not
 reported either. The model learns the chance itself, not just yes or no. In every example below, <code>PMU</code> means all three,
@@ -206,16 +206,12 @@ the rule.</p>
 
     out.append("""<h2>Questions for you</h2>
 <p>Your answers decided everything above. These are the places where they leave a gap.</p>
-<div class="q"><b>1. Placement must be one of the two.</b> You chose to report two signals. I made placement
-required, because otherwise half of the <a href="#spawn_litter">spawn litter</a> chunks (mixed boxes dropped about
-among grief obsidian) would be reported, and ender chests no longer count as placement, so
-<a href="#ender_chest_spam">ender chest spam</a> next to obsidian stays out. Is that right?</div>
-<div class="q"><b>2. One kind, neatly placed.</b> You said spam placing one kind is not a base. Is a
+<div class="q"><b>1. One kind, neatly placed.</b> You said spam placing one kind is not a base. Is a
 <i>neat</i> row or wall of one kind (only double chests, only shulkers) spam, or does neat placement make it a stash?</div>
-<div class="q"><b>3. The numbers.</b> All three = 92%, two = 60%, one = 12%, none = 3%. Do they feel right?</div>
-<div class="q"><b>4. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
+<div class="q"><b>2. The numbers.</b> All three = 92%, two = 60%, one = 12%, none = 3%. Do they feel right?</div>
+<div class="q"><b>3. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
 four axes?</div>
-<div class="q"><b>5. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
+<div class="q"><b>4. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
 villages and strongholds generate them. Underground, a cobblestone room is usually a player's. Count it
 when it is not next to mossy cobblestone or a spawner?</div>
 """)
