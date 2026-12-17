@@ -149,6 +149,17 @@ build/phobos-model train data/prop-v2.pbhd -o models/prop-v2.pbhm --threshold 0.
 python3 -m phobos_ml review -o review/prop-v2.html --model models/prop-v2.pbhm --train-log data/prop-v2.train.log
 ```
 
+## In the client
+
+The Base Hunter runs the bundled model (`models/prop-v2.pbhm`) and reports chunks at
+65 % or more. To try a newly trained model without a new jar, copy it to
+`phobos/basehunter/model.pbhm` in the game directory (feature schema 1 only). When the
+client's bundled model changes, regenerate the client's check file:
+
+```bash
+python3 -m phobos_ml parity --model models/prop-v2.pbhm -o parity.jsonl
+```
+
 ## Trying it on made-up data
 
 ```bash

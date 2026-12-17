@@ -24,7 +24,7 @@ says there is something there. The user asked for **Mojo** as the language "if i
 | 2. The client writes dumps (`schema/dump-v1.md`) | **done** (2026-12-17), client `ChunkRecorder.kt`; seen in the client's testbed |
 | 3. Labelling real chunks | **in game**, the user's choice: `;auto base-hunt label base\|junk [here \| x z]`. Tooling done; no real labels yet |
 | 4. Training | trial models on the prototype dataset, v2 labelled by the user's rule (below); real data still needs stage 3 |
-| 5. The client runs the model and reports only bases | not started |
+| 5. The client runs the model and reports only bases | **done** (2026-12-17), client `BaseModel.kt` with `models/prop-v2.pbhm` bundled; seen in the client's testbed (stash 80 %, spam and lone shulkers 0 %) |
 
 `models/untrained.pbhm` is random weights (`init`, seed 7). **Do not call it a model of
 anything.** The trainer has only ever seen `phobos_ml/synthetic.py` data, which is easy by
@@ -198,6 +198,13 @@ use.
   spawner, cobweb, end portal frame, monster egg, iron bars). The dump has counts, not
   positions, for ordinary blocks, so "underground" is read from the storage. Measured:
   stash walls 97 -> 99 %, chest rooms 94 -> 98 %, junk still 0 %.
+- **The client runs `prop-v2.pbhm`** (stage 5). Its port is held to this code by the
+  client's `baseModelCheck`, on a file this repository writes:
+  `python3 -m phobos_ml parity --model models/prop-v2.pbhm -o <client>/client/src/bench/resources/basehunter/parity.jsonl`.
+  **Changing `features.py` or the bundled model means regenerating that file and
+  updating the client's copy of the model**, or the client's build fails. A model file
+  at `phobos/basehunter/model.pbhm` in the game directory overrides the bundled one
+  without a new jar - as long as it is feature schema 1.
 - Every question on the v2 page is answered. Next: real chunks labelled in game, to check
   the rule against 5b5t; the client stays frozen until the user says otherwise.
 

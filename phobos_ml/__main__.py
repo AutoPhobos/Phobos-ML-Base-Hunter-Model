@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from . import features, formats, model_ref, prop, rule, synthetic
@@ -122,6 +123,20 @@ def cmd_prop(args) -> None:
           f"{len(prop.ARCHETYPES)} archetypes, seed {args.seed}")
 
 
+def cmd_parity(args) -> None:
+    """The client's baseModelCheck file: fixtures and prototype chunks with this code's features and chances."""
+    model = formats.read_model(args.model)
+    dumps = [json.loads(line) for line in open(os.path.join(os.path.dirname(__file__), "..", "data", "fixtures", "chunks-v1.jsonl"))]
+    dumps += prop.generate(args.count, args.seed)[:args.count]
+    keep = ("format", "server", "dimension", "chunk", "seenAt", "blocks", "storage", "entities", "heightmap")
+    with open(args.output, "w", encoding="utf-8") as f:
+        for dump in dumps:
+            dump = {k: v for k, v in dump.items() if k in keep}
+            vec = features.extract(dump)
+            f.write(json.dumps({"dump": dump, "features": vec, "p": model_ref.probability(model, vec)}, separators=(",", ":")) + "\n")
+    print(f"{args.output}: {len(dumps)} chunks with reference features and chances for {args.model}")
+
+
 def cmd_review(args) -> None:
     from . import review
     model = formats.read_model(args.model) if args.model else None
@@ -138,6 +153,13 @@ def cmd_review(args) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m phobos_ml")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    pa = sub.add_parser("parity", help="the client's baseModelCheck file for a model")
+    pa.add_argument("--model", required=True)
+    pa.add_argument("-n", "--count", type=int, default=40)
+    pa.add_argument("--seed", type=int, default=11)
+    pa.add_argument("-o", "--output", required=True)
+    pa.set_defaults(fn=cmd_parity)
 
     b = sub.add_parser("build", help="chunk dumps and label files (.jsonl) -> dataset (.pbhd) for the Mojo trainer")
     b.add_argument("dumps", nargs="+")
