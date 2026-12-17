@@ -75,6 +75,39 @@ class Features(unittest.TestCase):
             features.extract({"format": 2, "chunk": [0, 0]})
 
 
+class ClientFiles(unittest.TestCase):
+    """The client writes chunks.jsonl and labels.jsonl separately; build joins them."""
+
+    def test_labels_join_newest_dump_and_newest_label(self):
+        from phobos_ml.__main__ import collect
+        spam = load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl"))[0]
+        old = dict(spam, label=None, seenAt=1, server="5b5t.org")
+        new = dict(spam, label=None, seenAt=2, server="5b5t.org", note="newer")
+        other = dict(spam, label=None, seenAt=5, server="5b5t.org", chunk=[9, 9])
+        of = {"server": "5b5t.org", "dimension": 0, "chunk": spam["chunk"]}
+        records = [
+            {"format": 1, "labelOf": of, "label": "base", "at": 1},
+            {"format": 1, "labelOf": of, "label": "not_base", "at": 2},  # changed mind: the newest wins
+            {"format": 1, "labelOf": {**of, "chunk": [9, 9]}, "label": "base", "at": 3},
+            {"format": 1, "labelOf": {**of, "chunk": [9, 9]}, "label": None, "at": 4},  # taken back
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            chunks, labels = os.path.join(tmp, "chunks.jsonl"), os.path.join(tmp, "labels.jsonl")
+            with open(chunks, "w") as f:
+                for d in (new, other, old):
+                    f.write(json.dumps(d) + "\n")
+            with open(labels, "w") as f:
+                for r in records:
+                    f.write(json.dumps(r) + "\n")
+            dumps, n = collect([chunks, labels])
+        self.assertEqual(n, 4)
+        by_chunk = {tuple(d["chunk"]): d for d in dumps}
+        self.assertEqual(len(dumps), 2)
+        self.assertEqual(by_chunk[tuple(spam["chunk"])]["note"], "newer")
+        self.assertEqual(by_chunk[tuple(spam["chunk"])]["label"], "not_base")
+        self.assertIsNone(by_chunk[(9, 9)]["label"])
+
+
 class Formats(unittest.TestCase):
     def test_dataset_round_trip(self):
         rows = [features.extract(d) for d in synthetic.generate(20, seed=5)]

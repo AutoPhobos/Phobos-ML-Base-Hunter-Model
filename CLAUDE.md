@@ -21,8 +21,8 @@ says there is something there. The user asked for **Mojo** as the language "if i
 | Stage | State |
 | --- | --- |
 | 1. Repository, formats, features, untrained model, trainer | **done** (2026-12-17); 13 checks pass |
-| 2. The client writes dumps (`schema/dump-v1.md`) | not started; the work is in the client repo |
-| 3. Labelling real chunks | not started; how is the user's decision (see open questions) |
+| 2. The client writes dumps (`schema/dump-v1.md`) | **done** (2026-12-17), client `ChunkRecorder.kt`; seen in the client's testbed |
+| 3. Labelling real chunks | **in game**, the user's choice: `;auto base-hunt label base\|junk [here \| x z]`. Tooling done; no real labels yet |
 | 4. Training on real data | not started: needs stage 3 |
 | 5. The client runs the model and reports only bases | not started |
 
@@ -103,13 +103,18 @@ compiling:
   players' bases.
 - Work on `main`, as in the client repo.
 
-## Open questions for the user (asked 2026-12-17)
+## The client's files
 
-- **How chunks get labelled.** Options: the client writes every pre-filtered chunk to a
-  dumps file and the user labels later with a small tool, or the user labels in game from
-  the report (`;auto base-hunt label base | junk`), or from reactions on the Discord report.
-- **Which chunks the client dumps** (the pre-filter). Proposed: any chunk with at least 3
-  storage blocks of any kind, so the model also sees what is just below today's thresholds.
+`phobos/basehunter/chunks.jsonl` and `labels.jsonl` (format in `schema/dump-v1.md`). The
+user asked (2026-12-17) that they **must not grow forever on the laptop**. The client
+deletes unlabelled dumps after Keep Days (7) and holds the file under Max MB (50). It
+never deletes a labelled chunk. `build` joins the two files.
+
+Pre-filter: Save Min Storage, 3 storage blocks (shulker, chest, trapped, ender; each half of
+a double chest counts), outside the skip square unless Save Inside Skip.
+
+## Open questions for the user
+
 - **Bases spanning chunk borders.** The model looks at one chunk, as the scanner does. A
   3x3 neighbourhood would catch split stashes; it is a schema change, so decide before
   collecting.

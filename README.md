@@ -63,7 +63,7 @@ Python (`python3 -m phobos_ml ...`):
 
 | command | does |
 | --- | --- |
-| `build dumps.jsonl ... -o data/train.pbhd` | labelled dumps -> dataset for training; unlabelled lines are skipped |
+| `build chunks.jsonl labels.jsonl -o data/train.pbhd` | the client's files -> dataset for training; newest dump and newest label per chunk, unlabelled skipped |
 | `predict model.pbhm dumps.jsonl` | score dumps with a model (plain Python, slow, the reference) |
 | `vector dumps.jsonl` | print each dump's feature vector |
 | `schema` | rewrite `schema/features-v1.json` |
@@ -79,10 +79,31 @@ Mojo (`build/phobos-model ...`, or `mojo run -I model model/main.mojo ...`):
 | `info model.pbhm` | layer sizes, schema, threshold |
 | `gradcheck` | backpropagation against finite differences |
 
+## Collecting and labelling, in game
+
+With the Base Hunter on and **Save Chunks** on (default), the client saves every chunk
+with at least 3 storage blocks to `phobos/basehunter/chunks.jsonl` in the Minecraft
+folder. Label them while you play:
+
+| command | labels |
+| --- | --- |
+| `;auto base-hunt label base` / `junk` | the last chunk the bot reported |
+| `;auto base-hunt label base here` / `junk here` | the chunk you are standing in, even one the bot never reported (a base it missed) |
+| `;auto base-hunt label base <x> <z>` / `junk <x> <z>` | the chunk at those block coordinates (the Discord report gives the exact command) |
+| `;auto base-hunt label undo` | takes the last label back |
+| `;auto base-hunt label stats` | how many bases and junk chunks are labelled |
+
+The files do not grow forever. Unlabelled chunks older than **Keep Days** (7) are
+deleted, and the file is kept under **Max MB** (50), oldest unlabelled first. Labelled
+chunks are kept. Both are settings of the Base Hunter.
+
 ## Training, once there is data
 
+Copy `chunks.jsonl` and `labels.jsonl` from the client's `phobos/basehunter/` into
+`data/raw/`, then:
+
 ```bash
-python3 -m phobos_ml build data/raw/*.jsonl -o data/train.pbhd
+python3 -m phobos_ml build data/raw/chunks.jsonl data/raw/labels.jsonl -o data/train.pbhd
 ```
 ```bash
 build/phobos-model train data/train.pbhd -o models/base-hunter-v1.pbhm

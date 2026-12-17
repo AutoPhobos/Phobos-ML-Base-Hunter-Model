@@ -34,6 +34,29 @@ What the Phobos client writes for every chunk worth asking the model about, and 
 | `note` | optional, ignored. |
 | `synthetic` | `true` only on the made-up dumps from `phobos_ml/synthetic.py`. A dataset cannot mix them with real ones. |
 
+## Where the client writes them, and labels
+
+The Phobos client (Base Hunter, Save Chunks on) writes two files in its game folder:
+
+- `phobos/basehunter/chunks.jsonl`: dumps as above, with no `label`. A chunk seen again,
+  or labelled while loaded, gets a newer line.
+- `phobos/basehunter/labels.jsonl`: one line per in-game label
+  (`;auto base-hunt label base|junk [here | <x> <z>]`):
+
+  ```json
+  {"format": 1, "labelOf": {"server": "5b5t.org", "dimension": 0, "chunk": [-2400, 1900]}, "label": "base", "at": 1765990000000}
+  ```
+
+  `label` is `"base"`, `"not_base"` (said as "junk" in game), or `null` for a label taken
+  back (`label undo`).
+
+`python -m phobos_ml build` takes both files, in any order. It keeps the newest dump of
+each chunk (by `seenAt`) and gives it the newest label record for that chunk, which
+overrides any `label` inside the dump. The client keeps `chunks.jsonl` small:
+- unlabelled dumps older than Keep Days (7) are deleted;
+- the file is cut to Max MB (50), oldest unlabelled first;
+- labelled chunks are never deleted.
+
 The client only sees what the server sends it: blocks of loaded chunks, entities within
 entity tracking range, and no container contents. Features are built from that alone.
 

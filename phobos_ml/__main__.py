@@ -22,11 +22,40 @@ def _read_dumps(paths: list[str]):
                     raise SystemExit(f"{path}:{number}: not JSON: {e}")
 
 
+def _key(obj: dict) -> tuple:
+    cx, cz = obj["chunk"]
+    return (obj.get("server", ""), int(obj.get("dimension", 0)), int(cx), int(cz))
+
+
+def collect(paths: list[str]) -> tuple[list[dict], int]:
+    """Dumps and label records (the client's chunks.jsonl and labels.jsonl, in any order and mix) joined:
+    the newest dump of each chunk, carrying the newest label given for it. Returns (dumps, label records read)."""
+    newest: dict[tuple, dict] = {}
+    labels: dict[tuple, str | None] = {}
+    label_records = 0
+    for path, number, obj in _read_dumps(paths):
+        if "labelOf" in obj:
+            labels[_key(obj["labelOf"])] = obj.get("label")
+            label_records += 1
+            continue
+        key = _key(obj)
+        old = newest.get(key)
+        if old is None or obj.get("seenAt", 0) >= old.get("seenAt", 0):
+            newest[key] = obj
+    dumps = []
+    for key, dump in newest.items():
+        if key in labels:
+            dump = dict(dump, label=labels[key])
+        dumps.append(dump)
+    return dumps, label_records
+
+
 def cmd_build(args) -> None:
     rows, labels = [], []
     skipped = 0
     kinds = set()
-    for path, number, dump in _read_dumps(args.dumps):
+    dumps, label_records = collect(args.dumps)
+    for dump in dumps:
         label = features.label_of(dump)
         if label is None:
             skipped += 1
@@ -41,7 +70,7 @@ def cmd_build(args) -> None:
     formats.write_dataset(args.output, features.SCHEMA_VERSION, rows, labels)
     bases = int(sum(labels))
     print(f"{args.output}: {len(rows)} chunks ({bases} bases, {len(rows) - bases} not), "
-          f"{features.N_FEATURES} features, {skipped} unlabelled skipped")
+          f"{features.N_FEATURES} features, {skipped} unlabelled skipped, {label_records} label records read")
 
 
 def cmd_predict(args) -> None:
@@ -86,7 +115,7 @@ def main() -> None:
     p = argparse.ArgumentParser(prog="python -m phobos_ml")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    b = sub.add_parser("build", help="labelled chunk dumps (.jsonl) -> dataset (.pbhd) for the Mojo trainer")
+    b = sub.add_parser("build", help="chunk dumps and label files (.jsonl) -> dataset (.pbhd) for the Mojo trainer")
     b.add_argument("dumps", nargs="+")
     b.add_argument("-o", "--output", required=True)
     b.set_defaults(fn=cmd_build)
