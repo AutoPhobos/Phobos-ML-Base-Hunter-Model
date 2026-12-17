@@ -31,6 +31,7 @@ ENDER = "minecraft:ender_chest"
 PROBABILITY = {
     "all three": 0.92,
     "placement and one other": 0.75,
+    "a neat row, nothing else": 0.75,
     "combination and uncommon, no placement": 0.35,
     "one": 0.12,
     "none": 0.03,
@@ -43,6 +44,11 @@ REPORT_AT = 0.70
 P_FACE_GROUP = 4
 #: Or this many storage blocks linked with at most one block of gap between neighbours: a messy heap.
 P_LOOSE_GROUP = 6
+
+#: A neat row: this many chests or shulkers in one straight line on one level, at most one block of
+#: gap between neighbours (a double chest row with gaps is still a row). The user (2026-12-17): a neat
+#: row of one kind is a stash, so a neat row alone is reported like two signals.
+NEAT_ROW = 6
 
 # --- combination
 #: A second kind counts with at least this many blocks of it.
@@ -86,8 +92,10 @@ class Signals:
     combination: bool
     uncommon: bool
     # The numbers behind them, for the review page.
+    neat: bool
     face_group: int
     loose_group: int
+    row: int
     kinds: dict
     obsidian: int
     uncommon_other: int
@@ -102,6 +110,8 @@ class Signals:
             return "all three"
         if self.count == 2:
             return "placement and one other" if self.placement else "combination and uncommon, no placement"
+        if self.count == 1 and self.neat:
+            return "a neat row, nothing else"
         return "one" if self.count == 1 else "none"
 
     @property
@@ -109,7 +119,8 @@ class Signals:
         return PROBABILITY[self.case]
 
     def short(self) -> str:
-        return "".join(c if on else "-" for c, on in (("P", self.placement), ("M", self.combination), ("U", self.uncommon)))
+        text = "".join(c if on else "-" for c, on in (("P", self.placement), ("M", self.combination), ("U", self.uncommon)))
+        return text + " row" if self.neat else text
 
 
 def _kind(name: str) -> str | None:
@@ -147,6 +158,23 @@ def _largest_group(cells: list[tuple[int, int, int]], reach: int, chebyshev: boo
     return best
 
 
+def _longest_row(cells: list[tuple[int, int, int]]) -> int:
+    """Most blocks in one straight line along x or z, on one level, with gaps of at most one block."""
+    lines: dict[tuple, list[int]] = {}
+    for x, y, z in cells:
+        lines.setdefault(("x", y, z), []).append(x)
+        lines.setdefault(("z", y, x), []).append(z)
+    best = 0
+    for coords in lines.values():
+        coords.sort()
+        run = 1
+        best = max(best, 1)
+        for a, b in zip(coords, coords[1:]):
+            run = run + 1 if b - a <= 2 else 1
+            best = max(best, run)
+    return best
+
+
 def signals(dump: dict) -> Signals:
     cells = []
     kinds = {"chest": 0, "shulker": 0, "ender": 0}
@@ -160,7 +188,9 @@ def signals(dump: dict) -> Signals:
 
     face = _largest_group(cells, 1, chebyshev=False)
     loose = _largest_group(cells, 2, chebyshev=True)
-    placement = face >= P_FACE_GROUP or loose >= P_LOOSE_GROUP
+    row = _longest_row(cells)
+    neat = row >= NEAT_ROW
+    placement = face >= P_FACE_GROUP or loose >= P_LOOSE_GROUP or neat
 
     present = sorted(kinds.values(), reverse=True)
     combination = present[1] >= M_SECOND_KIND
@@ -171,7 +201,7 @@ def signals(dump: dict) -> Signals:
     other = sum(n for name, n in blocks.items() if name.startswith("minecraft:") and name[10:] in uncommon_names)
     uncommon = obsidian >= U_OBSIDIAN or other >= U_OTHER
 
-    return Signals(placement, combination, uncommon, face, loose, kinds, obsidian, other)
+    return Signals(placement, combination, uncommon, neat, face, loose, row, kinds, obsidian, other)
 
 
 def probability(dump: dict) -> float:

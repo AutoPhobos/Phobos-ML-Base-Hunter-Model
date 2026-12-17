@@ -177,7 +177,7 @@ class Rule(unittest.TestCase):
         self.assertLessEqual(sig.probability, 0.15)
 
     def test_two_signals_are_reported_when_one_is_placement(self):
-        wall = [["minecraft:chest", x, 20, 4] for x in range(8)]
+        wall = [["minecraft:chest", x, 20, z] for x in (0, 1) for z in (4, 5)]  # a 2x2 block, not a row
         obsidian = {"minecraft:stone": 9000, "minecraft:obsidian": 40}
         self.assertEqual(rule.signals(_dump(wall, obsidian)).short(), "P-U")
         self.assertGreaterEqual(rule.signals(_dump(wall, obsidian)).probability, rule.REPORT_AT)
@@ -185,6 +185,17 @@ class Rule(unittest.TestCase):
                   ["minecraft:pink_shulker_box", 0, 64, 15], ["minecraft:pink_shulker_box", 15, 64, 0]]
         self.assertEqual(rule.signals(_dump(litter, obsidian)).short(), "-MU")
         self.assertLess(rule.signals(_dump(litter, obsidian)).probability, rule.REPORT_AT)
+
+    def test_a_neat_row_of_one_kind_is_reported(self):
+        # Double chests along x with a one-block gap between pairs, nothing else in the chunk.
+        row = [["minecraft:chest", x, 30, 4] for x in (0, 1, 3, 4, 6, 7)]
+        sig = rule.signals(_dump(row))
+        self.assertTrue(sig.neat)
+        self.assertEqual(sig.short(), "P-- row")
+        self.assertGreaterEqual(sig.probability, rule.REPORT_AT)
+        short = rule.signals(_dump(row[:4]))  # two double chests: placement, but not a neat row
+        self.assertFalse(short.neat)
+        self.assertLess(short.probability, rule.REPORT_AT)
 
     def test_ender_chests_are_never_placement(self):
         wall = [["minecraft:ender_chest", x, 64, 3] for x in range(12)]

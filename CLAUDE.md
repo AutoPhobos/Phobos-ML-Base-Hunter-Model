@@ -157,7 +157,12 @@ use.
   answering the v2 page). Placement is required for that, and ender chests never count
   towards placement - proposed by Claude, confirmed by the user ("keep both limits"), measured: any two signals would report 54 % of
   spawn litter (M+U) and 23 % of obsidian builds, and P+U would report 16 % of ender chest
-  spam. With both, every junk scene is at 0 % and the base scenes at 59-100 %. The constants are at the top of the file and the review page reads
+  spam. With both, every junk scene is at 0 % and the base scenes at 59-100 %.
+- **A neat row of one kind is a stash** (user, 2026-12-17): `NEAT_ROW` = 6 chests or
+  shulkers in one straight line on one level, gaps of at most one block, counts as
+  placement and on its own is reported (0.75, "a neat row, nothing else"). `signals`
+  gets " row" appended. Measured: chest rooms 70 -> 94 % reported, stash walls 93 -> 97 %,
+  every junk scene still 0 % (ender chests are not in rows either). The constants are at the top of the file and the review page reads
   them, so a change shows up there.
 - `prop.py` scenes are now only scenes (`Archetype.typical` is what was meant; `unsure` for
   the two written to sit between). `to_dump` writes `signals` ("PMU", "P-U", ...),
@@ -170,7 +175,7 @@ use.
   `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
   automatic weight (about 5 here) multiplies every non-zero label's positive term and
   pushes all chances up.
-- `models/prop-v2.pbhm`: test precision 0.97, recall 0.84, F1 0.90 at 0.7. The misses are
+- `models/prop-v2.pbhm`: test precision 0.97, recall 0.81, F1 0.88 at 0.7 (after the neat-row change). The misses are
   mostly two-signal chunks, labelled 0.75, that the model puts just under 0.7: the label
   sits close to the cut. Not 100 % like
   v1, because the labels now sit on sharp edges (16 obsidian, groups of 4 and 6) that the
@@ -179,8 +184,7 @@ use.
   the client, which is frozen.
 - **A model trained on rule-made labels learns the rule.** It cannot be better than the
   rule. Real labelled chunks are what can move it past it.
-- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether
-  neat placement of one kind is a stash; the probability numbers; diagonal highways in the axis skip; cobblestone and
+- Waiting on the user's review of `review/prop-v2.html`. Its questions: the probability numbers; diagonal highways in the axis skip; cobblestone and
   stone bricks underground as uncommon.
 
 ## Open questions for the user

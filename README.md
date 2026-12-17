@@ -129,7 +129,8 @@ from three signals it reads off the finished chunk:
 
 Chance of a base: all three 92 %, placement and one other 75 %, combination and uncommon
 without placement 35 %, one 12 %, none 3 %. Reported at 70 %, so two signals are reported when
-placement is one of them. Ender chests never count towards placement. These come from the
+placement is one of them, and a neat row (6+ chests or shulkers in a line, gaps of at most
+one) is reported on its own. Ender chests never count towards placement. These come from the
 user's answers to the v1 and v2 reviews. `review/prop-v2.html` shows the rule,
 every scene with drawn examples and its signals, and how the old rule and a trial model
 agree with it. `review/prop-v1.html` is the first version, kept for the record.
