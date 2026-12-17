@@ -24,12 +24,21 @@ SHULKER_SUFFIX = "_shulker_box"
 CHESTS = {"minecraft:chest", "minecraft:trapped_chest"}
 ENDER = "minecraft:ender_chest"
 
-#: Probability of a base by number of signals present (0, 1, 2, 3).
-PROBABILITY = (0.03, 0.12, 0.60, 0.92)
-#: The report threshold: report a chunk at or above this. With the table above only three signals do.
+#: Probability of a base, by which signals are present. The user chose (2026-12-17) to report two
+#: signals, not only three. Placement must be one of the two: without it, mixed storage dropped about
+#: among grief obsidian (spawn litter) would be reported - "the combination and the placement make it
+#: a potential base".
+PROBABILITY = {
+    "all three": 0.92,
+    "placement and one other": 0.75,
+    "combination and uncommon, no placement": 0.35,
+    "one": 0.12,
+    "none": 0.03,
+}
+#: The report threshold: report a chunk at or above this.
 REPORT_AT = 0.70
 
-# --- placement
+# --- placement (ender chests do not count: they cannot be raided, and spam of them is not a base)
 #: Storage blocks that touch on a face, as many as this in one group: a wall, a row, a packed cell.
 P_FACE_GROUP = 4
 #: Or this many storage blocks linked with at most one block of gap between neighbours: a messy heap.
@@ -88,8 +97,16 @@ class Signals:
         return int(self.placement) + int(self.combination) + int(self.uncommon)
 
     @property
+    def case(self) -> str:
+        if self.count == 3:
+            return "all three"
+        if self.count == 2:
+            return "placement and one other" if self.placement else "combination and uncommon, no placement"
+        return "one" if self.count == 1 else "none"
+
+    @property
     def probability(self) -> float:
-        return PROBABILITY[self.count]
+        return PROBABILITY[self.case]
 
     def short(self) -> str:
         return "".join(c if on else "-" for c, on in (("P", self.placement), ("M", self.combination), ("U", self.uncommon)))
@@ -138,7 +155,8 @@ def signals(dump: dict) -> Signals:
         if k is None:
             continue
         kinds[k] += 1
-        cells.append((x, y, z))
+        if k != "ender":
+            cells.append((x, y, z))
 
     face = _largest_group(cells, 1, chebyshev=False)
     loose = _largest_group(cells, 2, chebyshev=True)

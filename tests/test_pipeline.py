@@ -176,6 +176,22 @@ class Rule(unittest.TestCase):
         self.assertEqual(sig.short(), "-M-")
         self.assertLessEqual(sig.probability, 0.15)
 
+    def test_two_signals_are_reported_when_one_is_placement(self):
+        wall = [["minecraft:chest", x, 20, 4] for x in range(8)]
+        obsidian = {"minecraft:stone": 9000, "minecraft:obsidian": 40}
+        self.assertEqual(rule.signals(_dump(wall, obsidian)).short(), "P-U")
+        self.assertGreaterEqual(rule.signals(_dump(wall, obsidian)).probability, rule.REPORT_AT)
+        litter = [["minecraft:chest", 0, 64, 0], ["minecraft:chest", 15, 64, 15],
+                  ["minecraft:pink_shulker_box", 0, 64, 15], ["minecraft:pink_shulker_box", 15, 64, 0]]
+        self.assertEqual(rule.signals(_dump(litter, obsidian)).short(), "-MU")
+        self.assertLess(rule.signals(_dump(litter, obsidian)).probability, rule.REPORT_AT)
+
+    def test_ender_chests_are_never_placement(self):
+        wall = [["minecraft:ender_chest", x, 64, 3] for x in range(12)]
+        sig = rule.signals(_dump(wall, {"minecraft:stone": 9000, "minecraft:obsidian": 40}))
+        self.assertFalse(sig.placement)
+        self.assertLess(sig.probability, rule.REPORT_AT)
+
     def test_the_target_is_the_probability_when_there_is_one(self):
         self.assertEqual(features.label_of({"label": "not_base", "label_p": 0.6}), 0.6)
         self.assertEqual(features.label_of({"label": "base"}), 1.0)

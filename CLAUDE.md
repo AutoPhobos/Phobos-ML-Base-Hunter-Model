@@ -152,8 +152,12 @@ use.
 
 - `phobos_ml/rule.py` turns those answers into three signals read off the dump itself -
   placement (P), combination (M), uncommon blocks for the dimension (U) - and a chance of a
-  base by how many are present: 3 %, 12 %, 60 %, 92 %. `REPORT_AT` = 0.7, so only all
-  three is reported. The constants are at the top of the file and the review page reads
+  base: all three 92 %, placement and one other 75 %, M+U without placement 35 %, one
+  12 %, none 3 %. `REPORT_AT` = 0.7. **Two signals are reported** (user, 2026-12-17,
+  answering the v2 page). Placement is required for that, and ender chests never count
+  towards placement - both Claude's call, measured: any two signals would report 54 % of
+  spawn litter (M+U) and 23 % of obsidian builds, and P+U would report 16 % of ender chest
+  spam. With both, every junk scene is at 0 % and the base scenes at 59-100 %. The constants are at the top of the file and the review page reads
   them, so a change shows up there.
 - `prop.py` scenes are now only scenes (`Archetype.typical` is what was meant; `unsure` for
   the two written to sit between). `to_dump` writes `signals` ("PMU", "P-U", ...),
@@ -166,17 +170,18 @@ use.
   `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
   automatic weight (about 5 here) multiplies every non-zero label's positive term and
   pushes all chances up.
-- `models/prop-v2.pbhm`: test precision 0.90, recall 0.90, F1 0.90 at 0.7. Not 100 % like
+- `models/prop-v2.pbhm`: test precision 0.97, recall 0.84, F1 0.90 at 0.7. The misses are
+  mostly two-signal chunks, labelled 0.75, that the model puts just under 0.7: the label
+  sits close to the cut. Not 100 % like
   v1, because the labels now sit on sharp edges (16 obsidian, groups of 4 and 6) that the
   71 features only approximate - in particular there is no feature for the one-gap
   "loose group". Adding the signals as features would be a schema change, which needs
   the client, which is frozen.
 - **A model trained on rule-made labels learns the rule.** It cannot be better than the
   rule. Real labelled chunks are what can move it past it.
-- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether two strong
-  signals should be reported (stash walls in stone rooms, chest-only rooms, farms and
-  shulker-only walls are all left out today); whether neat placement of one kind is a
-  stash; the probability numbers; diagonal highways in the axis skip; cobblestone and
+- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether requiring
+  placement for two signals and leaving ender chests out of placement is right; whether
+  neat placement of one kind is a stash; the probability numbers; diagonal highways in the axis skip; cobblestone and
   stone bricks underground as uncommon.
 
 ## Open questions for the user

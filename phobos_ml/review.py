@@ -154,7 +154,7 @@ always get the same label, and the model can see everything the label depends on
 <h2>The rule</h2>
 <p>Three signals, each yes or no:</p>
 <table><tbody>
-<tr><td><b>P</b> placement</td><td>Storage placed like a stash: at least {rule.P_FACE_GROUP} storage blocks touching
+<tr><td><b>P</b> placement</td><td>Chests or shulkers (not ender chests) placed like a stash: at least {rule.P_FACE_GROUP} touching
 face to face in one group (a wall, a row, a packed cell), or at least {rule.P_LOOSE_GROUP} linked with at most one
 block of gap between neighbours (a messy heap).</td></tr>
 <tr><td><b>M</b> combination</td><td>More than one kind of storage: chests, shulkers, ender chests, with at least
@@ -167,11 +167,13 @@ them: bookshelves, stone bricks, planks, cobblestone, torches, terracotta, TNT, 
 few obsidian (up to 12, where cave water met lava) is natural. Nether: Overworld blocks - stone, cobblestone,
 glass, planks, wool, bed, crafting table, furnace and so on.</td></tr>
 </tbody></table>
-<p>Chance of a base, by how many signals a chunk has:</p>
-<table><thead><tr><th>Signals</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th></tr></thead>
-<tbody><tr><td>Chance of a base</td>{"".join(f'<td class="num">{p:.0%}</td>' for p in rule.PROBABILITY)}</tr></tbody></table>
-<p>Reported at {rule.REPORT_AT:.0%} or more, so <b>only chunks with all three are reported</b>. The model learns the
-chance itself, not just yes or no. In every example below, <code>PMU</code> means all three,
+<p>Chance of a base, by which signals a chunk has:</p>
+<table><thead><tr><th>Signals</th><th class="num">Chance of a base</th><th>Reported</th></tr></thead>
+<tbody>{"".join(f'<tr><td>{html.escape(k)}</td><td class="num">{p:.0%}</td><td>{"yes" if p >= rule.REPORT_AT else "no"}</td></tr>' for k, p in rule.PROBABILITY.items())}</tbody></table>
+<p>Reported at {rule.REPORT_AT:.0%} or more. <b>Two signals are reported (your choice) when placement is one of them.</b>
+Without placement, mixed storage dropped about among grief obsidian - spawn litter - would be reported: about
+half of those chunks. Ender chests never count towards placement, so a neat ender chest wall next to obsidian is not
+reported either. The model learns the chance itself, not just yes or no. In every example below, <code>PMU</code> means all three,
 <code>P-U</code> placement and uncommon but no combination, and so on.</p>
 <p>Also from your answers: empty or looted stashes count the same (the client cannot see inside anyway);
 lone shulkers are not a base; every made-up chunk is at least 5000 blocks from both axes, which the bot will
@@ -204,18 +206,10 @@ the rule.</p>
 
     out.append("""<h2>Questions for you</h2>
 <p>Your answers decided everything above. These are the places where they leave a gap.</p>
-<div class="q"><b>1. Two strong signals.</b> With the numbers above, a chunk needs all three signals to be
-reported. That leaves out some things that look like bases to me:
-<ul><li><a href="#stash_wall">stash walls</a> in a stone or cobblestone room, with no obsidian
-(<code>PM-</code>) - about three in four of them;</li>
-<li><a href="#chest_room">chest rooms</a>: rows of double chests and nothing else in storage (<code>P-U</code>, or
-<code>P--</code> in a stone-brick room) - all of them, even 90 chest blocks;</li>
-<li><a href="#farm_base">farms</a> feeding chests, with only one ender chest beside them (<code>P-U</code>) - all of them;</li>
-<li><a href="#shulker_wall_bare">a neat wall of only shulkers</a> in an obsidian room (<code>P-U</code>);</li>
-<li><a href="#plain_cluster">chests and shulkers heaped together</a> with nothing else built (<code>PM-</code>).</li></ul>
-Should any of these be reported? If yes, the easiest change is to raise two signals from 60% to over 70%
-- but then an <a href="#ender_chest_spam">ender chest spam</a> chunk next to some obsidian (<code>P-U</code>) would be reported too.
-The other way is to make placement count more when it is very neat or very big (say a wall of 10 or more).</div>
+<div class="q"><b>1. Placement must be one of the two.</b> You chose to report two signals. I made placement
+required, because otherwise half of the <a href="#spawn_litter">spawn litter</a> chunks (mixed boxes dropped about
+among grief obsidian) would be reported, and ender chests no longer count as placement, so
+<a href="#ender_chest_spam">ender chest spam</a> next to obsidian stays out. Is that right?</div>
 <div class="q"><b>2. One kind, neatly placed.</b> You said spam placing one kind is not a base. Is a
 <i>neat</i> row or wall of one kind (only double chests, only shulkers) spam, or does neat placement make it a stash?</div>
 <div class="q"><b>3. The numbers.</b> All three = 92%, two = 60%, one = 12%, none = 3%. Do they feel right?</div>
