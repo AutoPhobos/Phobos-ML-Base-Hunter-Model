@@ -154,7 +154,7 @@ use.
   placement (P), combination (M), uncommon blocks for the dimension (U) - and a chance of a
   base: all three 90 %, placement and one other 72 %, a neat row alone 70 %, M+U without
   placement 25 %, one 5 %, none 1 % (the user's "stricter overall" numbers; first version
-  was 92/75/75/35/12/3). `REPORT_AT` = 0.7. **Two signals are reported** (user, 2026-12-17,
+  was 92/75/75/35/12/3). `REPORT_AT` = 0.65 (was 0.7; lowered by the user so the model has room around the 0.70-0.72 labels). **Two signals are reported** (user, 2026-12-17,
   answering the v2 page). Placement is required for that, and ender chests never count
   towards placement - proposed by Claude, confirmed by the user ("keep both limits"), measured: any two signals would report 54 % of
   spawn litter (M+U) and 23 % of obsidian builds, and P+U would report 16 % of ender chest
@@ -172,17 +172,17 @@ use.
   Every chunk is at least 5000 blocks from both axes (`AXIS_GAP`).
 - Soft labels: `features.label_of` returns `label_p` when present; `build` drops
   `label_p` when an in-game label is joined onto a dump. The Mojo loss is BCE on a
-  probability; `POSITIVE_AT` = 0.7 decides what counts as a base for metrics and counts;
+  probability; `POSITIVE_AT` = 0.65 (equal to `REPORT_AT`) decides what counts as a base for metrics and counts;
   `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
   automatic weight (about 5 here) multiplies every non-zero label's positive term and
   pushes all chances up.
-- `models/prop-v2.pbhm`: test precision 0.97, recall 0.60, F1 0.74 at 0.7 (with the stricter numbers; it was recall 0.81 at 92/75/75). The misses are
+- `models/prop-v2.pbhm`: test precision 0.97, recall 0.79, F1 0.87 at 0.65 (recall was 0.60 at 0.7 with the stricter numbers). The misses are
   mostly two-signal chunks, labelled 0.75, that the model puts just under 0.7: the label
   sits close to the cut. With the stricter numbers two signals are 0.72 and a neat row
   exactly 0.70, so a well-calibrated model lands on either side of 0.7 for those chunks:
   the rule reports the same chunks as before, the model finds far fewer. Lowering the
-  report threshold a little (0.65) would fix that without changing which chunks the rule
-  calls a base; asked the user. Not 100 % like
+  report threshold to 0.65 (done, the user's choice) fixes that without changing which
+  chunks the rule calls a base. Not 100 % like
   v1, because the labels now sit on sharp edges (16 obsidian, groups of 4 and 6) that the
   71 features only approximate - in particular there is no feature for the one-gap
   "loose group". Adding the signals as features would be a schema change, which needs

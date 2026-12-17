@@ -74,7 +74,7 @@ Mojo (`build/phobos-model ...`, or `mojo run -I model model/main.mojo ...`):
 | command | does |
 | --- | --- |
 | `init [-o models/untrained.pbhm] [--hidden 64,32] [--seed 7]` | a fresh, untrained model |
-| `train data.pbhd -o model.pbhm [--epochs 200] [--lr 0.001] [--batch 32] [--l2 0.0001] [--patience 20] [--hidden 64,32] [--seed 7] [--pos-weight 0] [--threshold 0]` | train; prints validation and test precision, recall and F1. Labels may be probabilities; a label of 0.7 or more counts as a base when scoring. `--threshold 0` tunes the threshold on validation, anything else fixes it. Use `--pos-weight 1` with probability labels, or the chances come out too high |
+| `train data.pbhd -o model.pbhm [--epochs 200] [--lr 0.001] [--batch 32] [--l2 0.0001] [--patience 20] [--hidden 64,32] [--seed 7] [--pos-weight 0] [--threshold 0]` | train; prints validation and test precision, recall and F1. Labels may be probabilities; a label of 0.65 or more counts as a base when scoring. `--threshold 0` tunes the threshold on validation, anything else fixes it. Use `--pos-weight 1` with probability labels, or the chances come out too high |
 | `predict model.pbhm data.pbhd [--out probs.txt]` | score a dataset |
 | `info model.pbhm` | layer sizes, schema, threshold |
 | `gradcheck` | backpropagation against finite differences |
@@ -128,7 +128,7 @@ from three signals it reads off the finished chunk:
   of a list).
 
 Chance of a base: all three 90 %, placement and one other 72 %, a neat row alone 70 %,
-combination and uncommon without placement 25 %, one 5 %, none 1 %. Reported at 70 %, so two signals are reported when
+combination and uncommon without placement 25 %, one 5 %, none 1 %. Reported at 65 %, so two signals are reported when
 placement is one of them, and a neat row (6+ chests or shulkers in a line, gaps of at most
 one) is reported on its own. Ender chests never count towards placement. These come from the
 user's answers to the v1 and v2 reviews. `review/prop-v2.html` shows the rule,
@@ -142,7 +142,7 @@ python3 -m phobos_ml prop -n 6000 --seed 1 -o data/prop-v2.jsonl
 python3 -m phobos_ml build data/prop-v2.jsonl -o data/prop-v2.pbhd
 ```
 ```bash
-build/phobos-model train data/prop-v2.pbhd -o models/prop-v2.pbhm --threshold 0.7 --pos-weight 1 > data/prop-v2.train.log
+build/phobos-model train data/prop-v2.pbhd -o models/prop-v2.pbhm --threshold 0.65 --pos-weight 1 > data/prop-v2.train.log
 ```
 ```bash
 python3 -m phobos_ml review -o review/prop-v2.html --model models/prop-v2.pbhm --train-log data/prop-v2.train.log

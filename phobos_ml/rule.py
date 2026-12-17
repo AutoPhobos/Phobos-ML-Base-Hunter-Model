@@ -38,8 +38,10 @@ PROBABILITY = {
     "one": 0.05,
     "none": 0.01,
 }
-#: The report threshold: report a chunk at or above this.
-REPORT_AT = 0.70
+#: The report threshold: report a chunk at or above this. 0.65, not 0.7 (user, 2026-12-17): two signals
+#: (0.72) and a neat row (0.70) sit at the old line, so a model's estimates for them fell on both sides
+#: of it. Which chunks the rule calls a base is the same either way. model/data.mojo POSITIVE_AT matches.
+REPORT_AT = 0.65
 
 # --- placement (ender chests do not count: they cannot be raided, and spam of them is not a base)
 #: Storage blocks that touch on a face, as many as this in one group: a wall, a row, a packed cell.

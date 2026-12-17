@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from . import features, formats, model_ref, prop, synthetic
+from . import features, formats, model_ref, prop, rule, synthetic
 
 
 def _read_dumps(paths: list[str]):
@@ -69,7 +69,7 @@ def cmd_build(args) -> None:
     if not rows:
         raise SystemExit("no labelled dumps")
     formats.write_dataset(args.output, features.SCHEMA_VERSION, rows, labels)
-    bases = sum(1 for v in labels if v >= 0.7)
+    bases = sum(1 for v in labels if v >= rule.REPORT_AT)
     print(f"{args.output}: {len(rows)} chunks ({bases} bases, {len(rows) - bases} not), "
           f"{features.N_FEATURES} features, {skipped} unlabelled skipped, {label_records} label records read")
 

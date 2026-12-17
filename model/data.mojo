@@ -5,8 +5,9 @@ from binio import Reader, read_file
 comptime DATASET_FORMAT = 1
 
 # A label at or above this counts as a base when counting and scoring. Labels may be
-# probabilities (soft labels), not only 0 and 1; 0.7 is the report threshold the user chose.
-comptime POSITIVE_AT: Float32 = 0.7
+# probabilities (soft labels), not only 0 and 1; 0.65 is the report threshold the user chose
+# (rule.REPORT_AT in phobos_ml; keep the two equal).
+comptime POSITIVE_AT: Float32 = 0.65
 
 
 struct Dataset(Movable):
