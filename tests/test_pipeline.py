@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import unittest
 
-from phobos_ml import features, formats, model_ref, synthetic
+from phobos_ml import features, formats, model_ref, rule, synthetic
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(ROOT, "data", "fixtures")
@@ -117,16 +117,69 @@ class Prototype(unittest.TestCase):
             for _ in range(15):
                 dump = prop.build_one(arch, rng)
                 self.assertGreaterEqual(len(dump["storage"]), prop.PRE_FILTER, arch.name)
-                self.assertEqual(dump["label"], arch.label)
+                sig = rule.signals(dump)
+                self.assertEqual(dump["signals"], sig.short())
+                self.assertEqual(dump["label_p"], sig.probability)
+                self.assertEqual(dump["label"], "base" if sig.probability >= rule.REPORT_AT else "not_base")
+                self.assertEqual(features.label_of(dump), sig.probability)
                 self.assertEqual(len(features.extract(dump)), features.N_FEATURES)
                 self.assertTrue(all(v > 0 for v in dump["blocks"].values()), arch.name)
                 cx, cz = dump["chunk"]
                 self.assertTrue(max(abs(cx * 16), abs(cz * 16)) >= 30000, "outside the spawn square")
+                self.assertTrue(min(abs(cx * 16), abs(cz * 16)) >= prop.AXIS_GAP, "away from the axes")
 
     def test_the_old_rule_reads_the_users_example_as_a_report(self):
         from phobos_ml import prop
         spam = load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl"))[0]  # 17 ender chests
         self.assertTrue(prop.old_rule(spam))
+
+
+def _dump(storage, blocks=None, dimension=0):
+    return {"format": 1, "dimension": dimension, "chunk": [5000, 5000], "storage": storage,
+            "blocks": blocks or {"minecraft:stone": 9000}, "entities": [], "heightmap": [64] * 256}
+
+
+class Rule(unittest.TestCase):
+    """The user's answers of 2026-12-17, one test each."""
+
+    def test_all_three_is_the_ninety_percent_case(self):
+        stash = [["minecraft:chest", x, 20, 4] for x in range(4)] + [["minecraft:red_shulker_box", x, 20, 5] for x in range(3)]
+        sig = rule.signals(_dump(stash, {"minecraft:stone": 9000, "minecraft:obsidian": 40}))
+        self.assertEqual(sig.short(), "PMU")
+        self.assertGreaterEqual(sig.probability, 0.9)
+        self.assertGreaterEqual(sig.probability, rule.REPORT_AT)
+
+    def test_spam_of_one_kind_is_not_a_combination(self):
+        spam = [["minecraft:ender_chest", x, 64, x] for x in range(16)] + [["minecraft:chest", 0, 64, 15]]
+        sig = rule.signals(_dump(spam))
+        self.assertFalse(sig.combination)
+        self.assertLess(sig.probability, rule.REPORT_AT)
+
+    def test_lone_shulkers_are_nothing(self):
+        lone = [["minecraft:blue_shulker_box", x, 64, z] for x, z in ((0, 0), (8, 3), (15, 15), (3, 12))]
+        self.assertEqual(rule.signals(_dump(lone)).count, 0)
+
+    def test_a_little_natural_obsidian_is_not_uncommon(self):
+        self.assertFalse(rule.signals(_dump([], {"minecraft:obsidian": 12})).uncommon)
+        self.assertTrue(rule.signals(_dump([], {"minecraft:obsidian": 16})).uncommon)
+
+    def test_uncommon_depends_on_the_dimension(self):
+        self.assertFalse(rule.signals(_dump([], {"minecraft:stone": 9000, "minecraft:cobblestone": 30}, 0)).uncommon)  # dungeons
+        self.assertTrue(rule.signals(_dump([], {"minecraft:netherrack": 9000, "minecraft:cobblestone": 30}, -1)).uncommon)
+        self.assertFalse(rule.signals(_dump([], {"minecraft:netherrack": 9000}, -1)).uncommon)
+        self.assertTrue(rule.signals(_dump([], {"minecraft:netherrack": 4}, 0)).uncommon)
+
+    def test_one_signal_alone_is_unlikely(self):
+        scattered = [["minecraft:chest", 0, 64, 0], ["minecraft:chest", 15, 64, 15],
+                     ["minecraft:pink_shulker_box", 0, 64, 15], ["minecraft:pink_shulker_box", 15, 64, 0]]
+        sig = rule.signals(_dump(scattered))
+        self.assertEqual(sig.short(), "-M-")
+        self.assertLessEqual(sig.probability, 0.15)
+
+    def test_the_target_is_the_probability_when_there_is_one(self):
+        self.assertEqual(features.label_of({"label": "not_base", "label_p": 0.6}), 0.6)
+        self.assertEqual(features.label_of({"label": "base"}), 1.0)
+        self.assertIsNone(features.label_of({"label": None}))
 
 
 class Formats(unittest.TestCase):

@@ -4,7 +4,7 @@
 #   mojo run -I model model/main.mojo info  <model.pbhm>
 #   mojo run -I model model/main.mojo train <data.pbhd> -o <model.pbhm> [--hidden 64,32] [--epochs 200]
 #                                     [--batch 32] [--lr 0.001] [--l2 0.0001] [--patience 20] [--seed 7]
-#                                     [--pos-weight 0 (auto)]
+#                                     [--pos-weight 0 (auto)] [--threshold 0 (tune on validation)]
 #   mojo run -I model model/main.mojo predict <model.pbhm> <data.pbhd> [--out probs.txt]
 #   mojo run -I model model/main.mojo gradcheck
 
@@ -99,6 +99,7 @@ def cmd_train(args: List[String]) raises:
     cfg.l2 = Float32(atof(option(args, "--l2", "0.0001")))
     cfg.patience = Int(option(args, "--patience", "20"))
     cfg.pos_weight = Float32(atof(option(args, "--pos-weight", "0")))
+    cfg.threshold = Float32(atof(option(args, "--threshold", "0")))
     var model = MLP(layer_sizes(data.cols, option(args, "--hidden", "64,32")), data.schema)
     model.init_he()
     print("dataset:", data.rows, "chunks,", data.positives(), "bases,", data.cols, "features | model", sizes_text(model.sizes))

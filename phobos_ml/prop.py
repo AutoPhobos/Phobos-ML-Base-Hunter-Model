@@ -2,9 +2,14 @@
 
 There is no real labelled data yet, so this builds chunks block by block from a
 catalogue of **archetypes**, each one a written rule (``ARCHETYPES``; drawn for review by
-``python -m phobos_ml review``, committed as ``review/prop-v1.html``). Every dump carries its archetype, so a reviewer can
+``python -m phobos_ml review``, committed as ``review/prop-v2.html``). Every dump carries its archetype, so a reviewer can
 check the definitions and the drawings before anything is trained on them, and a
 trained model can be scored per archetype.
+
+**v2:** an archetype is only a scene. The label comes from ``rule.signals`` - placement,
+combination, uncommon blocks - computed from the finished dump, so every label is something the
+model can see, and two chunks that look the same always get the same label. ``label_p`` is the
+probability of a base; ``label`` is "base" at ``rule.REPORT_AT`` or above.
 
 These are guesses about 5b5t, written down so they can be corrected. They are not
 observations. Treat a model trained on them as a first draft that real labelled
@@ -17,6 +22,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable
 
+from . import rule
 from .features import COLORS
 
 AIR = "minecraft:air"
@@ -73,7 +79,7 @@ class Build:
     def entity(self, name: str, x: float, y: float, z: float) -> None:
         self.entities.append([mc(name), round(x, 2), round(y, 2), round(z, 2)])
 
-    def to_dump(self, cx: int, cz: int, label: str | None, archetype: str, note: str) -> dict:
+    def to_dump(self, cx: int, cz: int, archetype: str, typical: str, note: str) -> dict:
         blocks = dict(self.terrain)
         filler = mc("netherrack") if self.dimension == -1 else mc("stone")
         for (x, y, z), name in self.placed.items():
@@ -87,7 +93,7 @@ class Build:
             if name != AIR and y + 1 > heightmap[z * 16 + x]:
                 heightmap[z * 16 + x] = y + 1
         storage = [[name, x, y, z] for (x, y, z), name in sorted(self.placed.items()) if name in STORAGE]
-        return {
+        dump = {
             "format": 1,
             "synthetic": True,
             "server": "prop",
@@ -98,10 +104,15 @@ class Build:
             "storage": storage,
             "entities": self.entities,
             "heightmap": heightmap,
-            "label": label,
             "archetype": archetype,
+            "typical": typical,
             "note": note,
         }
+        sig = rule.signals(dump)
+        dump["signals"] = sig.short()
+        dump["label_p"] = sig.probability
+        dump["label"] = "base" if sig.probability >= rule.REPORT_AT else "not_base"
+        return dump
 
 
 STORAGE = set(SHULKERS) | {mc("chest"), mc("trapped_chest"), mc("ender_chest")}
@@ -132,6 +143,9 @@ def terrain(rng: random.Random, dimension: int) -> Build:
     if rng.random() < 0.2:
         b.terrain[mc("log")] = rng.randint(4, 30)
         b.terrain[mc("leaves")] = rng.randint(30, 200)
+    if rng.random() < 0.15:
+        # Where cave water ran over a lava pool. A guess at how much; never enough to be a sign alone.
+        b.terrain[mc("obsidian")] = rng.randint(1, 12)
     return b
 
 
@@ -474,12 +488,69 @@ def nether_highway(b: Build) -> str:
     return f"a nether highway at y {y} with {n} boxes left along it"
 
 
+# ---------------------------------------------------------------- v2: scenes that sit between the two
+
+def plain_cluster(b: Build) -> str:
+    """Chests and shulkers together in a heap, but nothing else a player built: placement and combination,
+    no uncommon blocks. Two signals."""
+    cx, cz = b.rng.randint(3, 12), b.rng.randint(3, 12)
+    hidden = b.rng.random() < 0.5
+    y0 = depth(b, cx, cz, 4, 30) if hidden else b.ground(cx, cz)
+    near = lambda: (cx + b.rng.randint(-2, 2), y0 + b.rng.randint(0, 1), cz + b.rng.randint(-2, 2))
+    chests = sum(b.put_new(near, mc("chest")) for _ in range(b.rng.randint(2, 6)))
+    shulkers = sum(b.put_new(near, shulker(b)) for _ in range(b.rng.randint(2, 8)))
+    return f"{plural(chests, 'chest')} and {plural(shulkers, 'shulker')} in a heap, {'dug in' if hidden else 'on the surface'}, nothing built"
+
+
+def ender_row(b: Build) -> str:
+    """A tidy row of ender chests on the ground: placement only. One kind, nothing else."""
+    n = b.rng.randint(4, 12)
+    x0, z = b.rng.randint(0, 15 - min(n, 15)), b.rng.randint(0, 15)
+    y = b.ground(x0, z)
+    for x in range(x0, min(16, x0 + n)):
+        b.put(x, y, z, mc("ender_chest"))
+    return f"a row of {min(n, 16 - x0)} ender chests on the ground"
+
+
+def obsidian_build(b: Build) -> str:
+    """Obsidian someone built - a portal frame, a platform, a pillar - with a few storage blocks dropped near it:
+    uncommon blocks only."""
+    kind = b.rng.choice(("portal", "platform", "pillar"))
+    x0, z0 = b.rng.randint(2, 10), b.rng.randint(2, 10)
+    y = b.ground(x0, z0)
+    if kind == "portal":
+        b.fill(x0, y, z0, x0 + 3, y + 4, z0, mc("obsidian"), hollow=True)
+        b.fill(x0 + 1, y + 1, z0, x0 + 2, y + 3, z0, mc("portal"))
+    elif kind == "platform":
+        w = b.rng.randint(4, 6)
+        b.fill(x0, y, z0, min(15, x0 + w), y, min(15, z0 + w), mc("obsidian"))
+    else:
+        b.fill(x0, y, z0, x0, y + b.rng.randint(16, 40), z0, mc("obsidian"))
+    def anywhere():
+        x, z = b.rng.randint(0, 15), b.rng.randint(0, 15)
+        return x, b.ground(x, z), z
+    n = sum(b.put_new(anywhere, b.rng.choice((mc("ender_chest"), mc("chest"), shulker(b)))) for _ in range(b.rng.randint(3, 5)))
+    return f"an obsidian {kind}, {plural(n, 'storage block')} dropped around"
+
+
+def shulker_wall_bare(b: Build) -> str:
+    """One kind only, neatly placed, in an obsidian room: placement and uncommon, no combination. Two signals."""
+    length, rows = b.rng.randint(4, 14), b.rng.randint(1, 3)
+    x0, z0 = b.rng.randint(1, 15 - length), b.rng.randint(2, 12)
+    y0 = depth(b, x0, z0, 6, 40)
+    room(b, x0 - 1, y0 - 1, z0 - 2, min(15, x0 + length), y0 + rows + 1, z0 + 2, mc("obsidian"))
+    for r in range(rows):
+        for x in range(x0, x0 + length):
+            b.put(x, y0 + r, z0, shulker(b))
+    return f"{rows} row(s) of {length} shulkers, nothing else, in an obsidian room"
+
+
 # ---------------------------------------------------------------- the catalogue
 
 @dataclass(frozen=True)
 class Archetype:
     name: str
-    label: str  # "base" or "not_base"
+    typical: str  # what the scene was meant to look like; the label itself comes from rule.signals
     build: Callable[[Build], str]
     dimension: int  # 0 Overworld, -1 Nether
     weight: float
@@ -522,12 +593,22 @@ ARCHETYPES = [
               "Natural: a stronghold library - stone bricks, bookshelves, cobwebs, a few chests."),
     Archetype("nether_highway", "not_base", nether_highway, -1, 0.8,
               "An obsidian highway in the Nether with ender chests travellers left beside it, in a line."),
+    Archetype("plain_cluster", "unsure", plain_cluster, 0, 0.8,
+              "Chests and shulkers together in a heap, and nothing else a player built (placement + combination)."),
+    Archetype("ender_row", "not_base", ender_row, 0, 0.6,
+              "A tidy row of ender chests on the ground and nothing else (placement only)."),
+    Archetype("obsidian_build", "not_base", obsidian_build, 0, 0.6,
+              "An obsidian portal frame, platform or pillar with a few storage blocks dropped about (uncommon only)."),
+    Archetype("shulker_wall_bare", "unsure", shulker_wall_bare, 0, 0.6,
+              "A neat wall of shulkers - one kind only - in an obsidian room (placement + uncommon)."),
 ]
 BY_NAME = {a.name: a for a in ARCHETYPES}
 
 
 #: The client saves a chunk only with this many storage blocks (Base Hunter, Save Min Storage).
 PRE_FILTER = 3
+#: The Base Hunter will skip chunks within this many blocks of either axis (user, 2026-12-17).
+AXIS_GAP = 5000
 
 
 def build_one(arch: Archetype, rng: random.Random) -> dict:
@@ -542,12 +623,14 @@ def build_with_blocks(arch: Archetype, rng: random.Random) -> tuple[dict, Build]
         note = arch.build(b)
         if sum(1 for name in b.placed.values() if name in STORAGE) >= PRE_FILTER:
             break
-    # Outside the spawn square, where the bot reports.
-    cx = rng.choice((-1, 1)) * rng.randint(30000 // 16 + 1, 200000 // 16)
-    cz = rng.randint(-200000 // 16, 200000 // 16)
-    if rng.random() < 0.5:
-        cx, cz = cz, cx
-    return b.to_dump(cx, cz, arch.label, arch.name, note), b
+    # Outside the spawn square, where the bot reports, and at least AXIS_GAP from both axes, which the
+    # bot will skip (the highways' litter).
+    while True:
+        cx = rng.choice((-1, 1)) * rng.randint(AXIS_GAP // 16 + 1, 200000 // 16)
+        cz = rng.choice((-1, 1)) * rng.randint(AXIS_GAP // 16 + 1, 200000 // 16)
+        if max(abs(cx), abs(cz)) * 16 >= 30000:
+            break
+    return b.to_dump(cx, cz, arch.name, arch.typical, note), b
 
 
 def generate(n: int, seed: int = 1) -> list[dict]:

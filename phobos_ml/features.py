@@ -301,4 +301,9 @@ LABELS = {"base": 1.0, "not_base": 0.0}
 
 
 def label_of(dump: dict) -> float | None:
+    """The training target: a probability of being a base. ``label_p`` (a soft label, as the prototype
+    dataset writes) wins over ``label``; an in-game label from the client is 1 or 0."""
+    p = dump.get("label_p")
+    if isinstance(p, (int, float)) and 0.0 <= p <= 1.0:
+        return float(p)
     return LABELS.get(dump.get("label"))

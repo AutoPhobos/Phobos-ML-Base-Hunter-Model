@@ -5,7 +5,7 @@
 from std.math import sqrt
 from std.random import random_ui64
 
-from data import Dataset
+from data import Dataset, POSITIVE_AT
 from mlp import MLP, sigmoid, softplus
 
 
@@ -18,6 +18,7 @@ struct TrainConfig(Copyable, Movable):
     var val_fraction: Float64
     var test_fraction: Float64
     var pos_weight: Float32  # <= 0: balance the classes automatically
+    var threshold: Float32  # > 0: use this decision threshold instead of tuning one
     var quiet: Bool
 
     def __init__(out self):
@@ -29,6 +30,7 @@ struct TrainConfig(Copyable, Movable):
         self.val_fraction = 0.15
         self.test_fraction = 0.15
         self.pos_weight = 0.0
+        self.threshold = 0.0
         self.quiet = False
 
 
@@ -78,10 +80,10 @@ def shuffled(n: Int) -> List[Int]:
 
 
 def loss_and_grad(z: Float32, y: Float32, pos_weight: Float32) -> Tuple[Float32, Float32]:
-    """Weighted BCE on a logit: (loss, d loss / d logit)."""
-    var w = pos_weight if y >= 0.5 else Float32(1.0)
-    var loss = w * (y * softplus(-z) + (1.0 - y) * softplus(z))
-    var grad = w * (sigmoid(z) - y)
+    """Binary cross-entropy on a logit with the positive term weighted: (loss, d loss / d logit).
+    y may be any probability (a soft label); for y = 0 or 1 this is plain weighted BCE."""
+    var loss = pos_weight * y * softplus(-z) + (1.0 - y) * softplus(z)
+    var grad = pos_weight * y * (sigmoid(z) - 1.0) + (1.0 - y) * sigmoid(z)
     return (loss, grad)
 
 
@@ -94,7 +96,7 @@ def evaluate(model: MLP, data: Dataset, rows: List[Int], threshold: Float32, pos
         m.loss += Float64(loss_and_grad(z, y, pos_weight)[0])
         var p = sigmoid(z)
         var predicted = p >= threshold
-        var actual = y >= 0.5
+        var actual = y >= POSITIVE_AT
         if predicted and actual:
             m.tp += 1
         elif predicted:
@@ -165,7 +167,7 @@ def train(mut model: MLP, data: Dataset, cfg: TrainConfig) raises:
 
     var positives = 0
     for r in train_rows:
-        if data.y[r] >= 0.5:
+        if data.y[r] >= POSITIVE_AT:
             positives += 1
     var pos_weight = cfg.pos_weight
     if pos_weight <= 0:
@@ -233,8 +235,14 @@ def train(mut model: MLP, data: Dataset, cfg: TrainConfig) raises:
             break
 
     model.params = best^
-    model.threshold = best_threshold(model, data, val_rows)
+    if cfg.threshold > 0:
+        model.threshold = cfg.threshold
+        if not cfg.quiet:
+            print("threshold (fixed):", model.threshold)
+    else:
+        model.threshold = best_threshold(model, data, val_rows)
+        if not cfg.quiet:
+            print("threshold (best F1 on validation):", model.threshold)
     if not cfg.quiet:
-        print("threshold (best F1 on validation):", model.threshold)
         print("validation:", evaluate(model, data, val_rows, model.threshold, pos_weight).text())
         print("test (never trained or tuned on):", evaluate(model, data, test_rows, model.threshold, pos_weight).text())

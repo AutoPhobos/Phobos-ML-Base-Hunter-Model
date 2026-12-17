@@ -4,13 +4,17 @@ from binio import Reader, read_file
 
 comptime DATASET_FORMAT = 1
 
+# A label at or above this counts as a base when counting and scoring. Labels may be
+# probabilities (soft labels), not only 0 and 1; 0.7 is the report threshold the user chose.
+comptime POSITIVE_AT: Float32 = 0.7
+
 
 struct Dataset(Movable):
     var schema: Int
     var rows: Int
     var cols: Int
     var x: List[Float32]  # row-major, rows * cols
-    var y: List[Float32]  # 1 = base, 0 = not
+    var y: List[Float32]  # probability of a base: 1 = base, 0 = not, or anything between
 
     def __init__(out self, schema: Int, rows: Int, cols: Int):
         self.schema = schema
@@ -22,7 +26,7 @@ struct Dataset(Movable):
     def positives(self) -> Int:
         var n = 0
         for v in self.y:
-            if v >= 0.5:
+            if v >= POSITIVE_AT:
                 n += 1
         return n
 

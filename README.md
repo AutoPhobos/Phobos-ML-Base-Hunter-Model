@@ -74,7 +74,7 @@ Mojo (`build/phobos-model ...`, or `mojo run -I model model/main.mojo ...`):
 | command | does |
 | --- | --- |
 | `init [-o models/untrained.pbhm] [--hidden 64,32] [--seed 7]` | a fresh, untrained model |
-| `train data.pbhd -o model.pbhm [--epochs 200] [--lr 0.001] [--batch 32] [--l2 0.0001] [--patience 20] [--hidden 64,32] [--seed 7] [--pos-weight 0]` | train; prints validation and test precision, recall and F1 |
+| `train data.pbhd -o model.pbhm [--epochs 200] [--lr 0.001] [--batch 32] [--l2 0.0001] [--patience 20] [--hidden 64,32] [--seed 7] [--pos-weight 0] [--threshold 0]` | train; prints validation and test precision, recall and F1. Labels may be probabilities; a label of 0.7 or more counts as a base when scoring. `--threshold 0` tunes the threshold on validation, anything else fixes it. Use `--pos-weight 1` with probability labels, or the chances come out too high |
 | `predict model.pbhm data.pbhd [--out probs.txt]` | score a dataset |
 | `info model.pbhm` | layer sizes, schema, threshold |
 | `gradcheck` | backpropagation against finite differences |
@@ -117,23 +117,32 @@ The trainer splits the chunks 70 / 15 / 15:
 
 ## The prototype dataset
 
-Until there are real labelled chunks, `phobos_ml/prop.py` builds them from written
-definitions: 8 kinds of base and 7 kinds of junk, each a rule plus a builder that places
-the blocks. `review/prop-v1.html` draws three examples of each kind, shows each rule, and
-compares the old fixed-threshold rule with a trial model. **It is waiting for review:**
-are the definitions what 5b5t looks like?
+Until there are real labelled chunks, `phobos_ml/prop.py` builds them: 19 scenes (stash
+walls, chest rooms, ender chest spam, highways, ...), each a builder that places blocks into
+natural terrain. **Since v2 the scene does not decide the label.** `phobos_ml/rule.py` does,
+from three signals it reads off the finished chunk:
+
+- **P, placement:** storage placed like a stash (4 touching, or 6 with at most a block of gap);
+- **M, combination:** more than one kind of storage (at least 2 of the second kind);
+- **U, uncommon blocks:** blocks that do not generate in that dimension (16+ obsidian, or 4+
+  of a list).
+
+Chance of a base by signals present: 0 = 3 %, 1 = 12 %, 2 = 60 %, 3 = 92 %. Reported at 70 %.
+These come from the user's answers to the v1 review. `review/prop-v2.html` shows the rule,
+every scene with drawn examples and its signals, and how the old rule and a trial model
+agree with it. `review/prop-v1.html` is the first version, kept for the record.
 
 ```bash
-python3 -m phobos_ml prop -n 6000 --seed 1 -o data/prop-v1.jsonl
+python3 -m phobos_ml prop -n 6000 --seed 1 -o data/prop-v2.jsonl
 ```
 ```bash
-python3 -m phobos_ml build data/prop-v1.jsonl -o data/prop-v1.pbhd
+python3 -m phobos_ml build data/prop-v2.jsonl -o data/prop-v2.pbhd
 ```
 ```bash
-build/phobos-model train data/prop-v1.pbhd -o models/prop-v1.pbhm
+build/phobos-model train data/prop-v2.pbhd -o models/prop-v2.pbhm --threshold 0.7 --pos-weight 1 > data/prop-v2.train.log
 ```
 ```bash
-python3 -m phobos_ml review -o review/prop-v1.html --model models/prop-v1.pbhm
+python3 -m phobos_ml review -o review/prop-v2.html --model models/prop-v2.pbhm --train-log data/prop-v2.train.log
 ```
 
 ## Trying it on made-up data

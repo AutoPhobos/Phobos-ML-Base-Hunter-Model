@@ -1,4 +1,5 @@
-"""A review page for the prototype dataset: every archetype's rule, drawn examples, and how a trial model did.
+"""A review page for the prototype dataset: the labelling rule, every scene with drawn examples, and how a trial
+model did.
 
 One self-contained HTML file, inline SVG, no scripts from anywhere.
 """
@@ -8,7 +9,7 @@ from __future__ import annotations
 import html
 import random
 
-from . import features, prop
+from . import features, prop, rule
 from .formats import Model
 from .model_ref import probability
 
@@ -109,10 +110,14 @@ def page(samples_per: int, model: Model | None, eval_dumps: list[dict], train_te
     rows = []
     for a in prop.ARCHETYPES:
         ds = per[a.name]
-        want_base = a.label == "base"
-        old = rate(ds, lambda d: prop.old_rule(d) == want_base)
-        new = rate(ds, lambda d: (probability(model, features.extract(d)) >= model.threshold) == want_base) if model else None
-        rows.append((a, len(ds), old, new))
+        base = rate(ds, lambda d: d["label"] == "base")
+        old = rate(ds, lambda d: prop.old_rule(d) == (d["label"] == "base"))
+        new = rate(ds, lambda d: (probability(model, features.extract(d)) >= model.threshold) == (d["label"] == "base")) if model else None
+        mix: dict[str, int] = {}
+        for d in ds:
+            mix[d["signals"]] = mix.get(d["signals"], 0) + 1
+        mix_text = ", ".join(f"{k} {v / len(ds):.0%}" for k, v in sorted(mix.items(), key=lambda kv: -kv[1])[:4]) if ds else ""
+        rows.append((a, len(ds), base, old, new, mix_text))
 
     out = [f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -131,6 +136,7 @@ th, td {{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--line);
 th {{ font-weight:600; }} td.num {{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }}
 .tag {{ display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }}
 .base {{ background:#1e8e5a22; color:var(--good); }} .not_base {{ background:#c2410c22; color:var(--bad); }}
+.unsure {{ background:#8884; color:var(--muted); }} code {{ font-size:13px; }}
 .arch {{ border:1px solid var(--line); background:var(--card); border-radius:10px; padding:16px; margin:14px 0; }}
 .samples {{ display:flex; flex-wrap:wrap; gap:18px; margin-top:10px; }}
 .sample {{ font-size:12.5px; width:330px; }} .views {{ display:flex; gap:8px; align-items:flex-start; margin-bottom:6px; }}
@@ -139,10 +145,37 @@ th {{ font-weight:600; }} td.num {{ text-align:right; font-variant-numeric:tabul
 .q {{ border-left:3px solid var(--line); padding-left:12px; margin:12px 0; }}
 pre {{ background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; font-size:12.5px; }}
 </style></head><body><main>
-<h1>Base hunter: prototype dataset for review</h1>
+<h1>Base hunter: prototype dataset v2 for review</h1>
 <p class="muted">Made-up chunks, built block by block from written definitions of what a base is and what is not.
-Nothing here comes from 5b5t. Check whether each definition and its drawings match what you see on the server,
-and whether each label is right. Wrong definitions make a wrong model, however well it trains.</p>
+Nothing here comes from 5b5t. <b>New in v2:</b> the label no longer comes from what kind of scene I meant to build.
+It comes from your answers, as a rule that looks only at the finished chunk - so two chunks that look the same
+always get the same label, and the model can see everything the label depends on.</p>
+
+<h2>The rule</h2>
+<p>Three signals, each yes or no:</p>
+<table><tbody>
+<tr><td><b>P</b> placement</td><td>Storage placed like a stash: at least {rule.P_FACE_GROUP} storage blocks touching
+face to face in one group (a wall, a row, a packed cell), or at least {rule.P_LOOSE_GROUP} linked with at most one
+block of gap between neighbours (a messy heap).</td></tr>
+<tr><td><b>M</b> combination</td><td>More than one kind of storage: chests, shulkers, ender chests, with at least
+{rule.M_SECOND_KIND} of the second most common kind. Lots of one kind is not a combination.</td></tr>
+<tr><td><b>U</b> uncommon blocks</td><td>Blocks that do not generate in that dimension: at least {rule.U_OBSIDIAN}
+obsidian, or at least {rule.U_OTHER} of the list below. Overworld: bed, furnace, crafting table, enchanting table,
+anvil, brewing stand, beacon, hopper, glowstone, netherrack, quartz, concrete, wool, glass, stained glass, sea
+lantern, end stone, purpur, redstone parts, ore blocks and more. Not counted, because world generation places
+them: bookshelves, stone bricks, planks, cobblestone, torches, terracotta, TNT, crops, glass panes, rails. A
+few obsidian (up to 12, where cave water met lava) is natural. Nether: Overworld blocks - stone, cobblestone,
+glass, planks, wool, bed, crafting table, furnace and so on.</td></tr>
+</tbody></table>
+<p>Chance of a base, by how many signals a chunk has:</p>
+<table><thead><tr><th>Signals</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th></tr></thead>
+<tbody><tr><td>Chance of a base</td>{"".join(f'<td class="num">{p:.0%}</td>' for p in rule.PROBABILITY)}</tr></tbody></table>
+<p>Reported at {rule.REPORT_AT:.0%} or more, so <b>only chunks with all three are reported</b>. The model learns the
+chance itself, not just yes or no. In every example below, <code>PMU</code> means all three,
+<code>P-U</code> placement and uncommon but no combination, and so on.</p>
+<p>Also from your answers: empty or looted stashes count the same (the client cannot see inside anyway);
+lone shulkers are not a base; every made-up chunk is at least 5000 blocks from both axes, which the bot will
+skip later.</p>
 
 <h2>How to read the drawings</h2>
 <p>Each example is one chunk (16 by 16 blocks). Left: seen from above, the most important block in each column.
@@ -150,52 +183,66 @@ Right: seen from the side, all 16 rows of the chunk squashed into one, height go
 ground. Natural terrain is the dark background; only blocks a player or a structure placed are drawn.</p>
 <p class="legend">{"".join(f'<span><i style="background:{c}"></i>{html.escape(n)}</span>' for n, c, _ in COLOURS)}</p>
 
-<h2>The definitions</h2>
-<p>"Old rule" is what the Base Hunter reports today (5 shulkers, 5 double chests or 10 ender chests). "Trial model"
-is a model trained on this dataset and tested on {len(eval_dumps)} fresh chunks it never saw. Both columns are the
-share of that archetype's chunks the method gets right.</p>
-<table><thead><tr><th>Archetype</th><th>Label</th><th>Definition</th><th class="num">Old rule</th>
-<th class="num">Trial model</th></tr></thead><tbody>"""]
-    for a, n, old, new in rows:
+<h2>The scenes</h2>
+<p>The scenes are what I build; the rule labels them. "Meant as" is what I had in mind when I wrote the scene,
+"Reported" the share of its chunks the rule labels a base, "Signals" the most common signal sets.
+"Old rule" is what the Base Hunter reports today (5 shulkers, 5 double chests or 10 ender chests) and "Trial
+model" a model trained on this dataset; both are the share of {len(eval_dumps)} fresh chunks where they agree with
+the rule.</p>
+<table><thead><tr><th>Scene</th><th>Meant as</th><th>Definition</th><th class="num">Reported</th><th>Signals</th>
+<th class="num">Old rule</th><th class="num">Trial model</th></tr></thead><tbody>"""]
+    for a, n, base, old, new, mix_text in rows:
+        meant = {"base": "base", "not_base": "not a base"}.get(a.typical, "unsure")
         out.append(f'<tr><td><a href="#{a.name}">{a.name.replace("_", " ")}</a></td>'
-                   f'<td><span class="tag {a.label}">{"base" if a.label == "base" else "not a base"}</span></td>'
-                   f'<td>{html.escape(a.rule)}</td><td class="num">{old:.0%}</td>'
+                   f'<td><span class="tag {a.typical}">{meant}</span></td>'
+                   f'<td>{html.escape(a.rule)}</td><td class="num">{base:.0%}</td><td><code>{html.escape(mix_text)}</code></td>'
+                   f'<td class="num">{old:.0%}</td>'
                    f'<td class="num">{"" if new is None else f"{new:.0%}"}</td></tr>')
     out.append("</tbody></table>")
     if train_text:
         out.append(f"<p class='muted'>Trial training (Mojo trainer, its own test split):</p><pre>{html.escape(train_text)}</pre>")
 
     out.append("""<h2>Questions for you</h2>
-<p>These decide labels. Answer them and the definitions change to match.</p>
-<div class="q"><b>1. Looted or empty stashes.</b> The client cannot see inside a chest. A wall of 40 empty
-shulkers looks exactly like a full one. Here every stash is a base. Is that what you want reported?</div>
-<div class="q"><b>2. Ender chests.</b> Their contents belong to each player, so ender chests can't be raided.
-Here they count only next to other storage. Should a chunk of only ender chests ever be a base, for example
-an ender chest wall in someone's house?</div>
-<div class="q"><b>3. A few shulkers on their own</b> (3 to 6, far apart, on the surface) are "not a base" here,
-although the old rule reports 5 of them. Agree?</div>
-<div class="q"><b>4. Small lived-in bases and farms</b> with only 3 to 9 chests are "base" here. The old rule
-never reports them. Do you want those, or only big stashes?</div>
-<div class="q"><b>5. What is missing?</b> Types of base, or of junk that gets reported, that you see on 5b5t
-and that are not in the table: map-art storage, villager trading halls, portal camps, dupe stashes, highway
-camps, ...</div>
+<p>Your answers decided everything above. These are the places where they leave a gap.</p>
+<div class="q"><b>1. Two strong signals.</b> With the numbers above, a chunk needs all three signals to be
+reported. That leaves out some things that look like bases to me:
+<ul><li><a href="#stash_wall">stash walls</a> in a stone or cobblestone room, with no obsidian
+(<code>PM-</code>) - about three in four of them;</li>
+<li><a href="#chest_room">chest rooms</a>: rows of double chests and nothing else in storage (<code>P-U</code>, or
+<code>P--</code> in a stone-brick room) - all of them, even 90 chest blocks;</li>
+<li><a href="#farm_base">farms</a> feeding chests, with only one ender chest beside them (<code>P-U</code>) - all of them;</li>
+<li><a href="#shulker_wall_bare">a neat wall of only shulkers</a> in an obsidian room (<code>P-U</code>);</li>
+<li><a href="#plain_cluster">chests and shulkers heaped together</a> with nothing else built (<code>PM-</code>).</li></ul>
+Should any of these be reported? If yes, the easiest change is to raise two signals from 60% to over 70%
+- but then an <a href="#ender_chest_spam">ender chest spam</a> chunk next to some obsidian (<code>P-U</code>) would be reported too.
+The other way is to make placement count more when it is very neat or very big (say a wall of 10 or more).</div>
+<div class="q"><b>2. One kind, neatly placed.</b> You said spam placing one kind is not a base. Is a
+<i>neat</i> row or wall of one kind (only double chests, only shulkers) spam, or does neat placement make it a stash?</div>
+<div class="q"><b>3. The numbers.</b> All three = 92%, two = 60%, one = 12%, none = 3%. Do they feel right?</div>
+<div class="q"><b>4. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
+four axes?</div>
+<div class="q"><b>5. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
+villages and strongholds generate them. Underground, a cobblestone room is usually a player's. Count it
+when it is not next to mossy cobblestone or a spawner?</div>
 """)
 
     out.append("<h2>Examples</h2>")
     for a in prop.ARCHETYPES:
+        meant = {"base": "meant as a base", "not_base": "meant as not a base"}.get(a.typical, "unsure")
         out.append(f'<div class="arch" id="{a.name}"><h3>{a.name.replace("_", " ")} '
-                   f'<span class="tag {a.label}">{"base" if a.label == "base" else "not a base"}</span></h3>'
+                   f'<span class="tag {a.typical}">{meant}</span></h3>'
                    f'<p class="muted">{html.escape(a.rule)}</p><div class="samples">')
         for _ in range(samples_per):
             dump, b = prop.build_with_blocks(a, rng)
-            verdict = ""
+            verdict = (f'<span class="tag {dump["label"]}">{"reported" if dump["label"] == "base" else "not reported"}</span> '
+                       f'signals <code>{dump["signals"]}</code>, chance {dump["label_p"]:.0%}. ')
             if model:
                 p = probability(model, features.extract(dump))
-                verdict = f"Trial model: {p:.0%} base. "
+                verdict += f"Trial model: {p:.0%}. "
             verdict += f"Old rule: {'reported' if prop.old_rule(dump) else 'not reported'}."
             where = "Nether" if a.dimension == -1 else "Overworld"
             out.append(f'<div class="sample">{_views(b)}<div>{html.escape(dump["note"])}. '
-                       f'{_storage_summary(dump)}. {where}.<br><span class="muted">{verdict}</span></div></div>')
+                       f'{_storage_summary(dump)}. {where}.<br>{verdict}</div></div>')
         out.append("</div></div>")
     out.append("</main></body></html>")
     return "".join(out)

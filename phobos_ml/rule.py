@@ -1,0 +1,160 @@
+"""Labelling rule v2: how likely a chunk is to be a base, from three signals.
+
+Written from the user's answers to the v1 review (2026-12-17):
+
+- Spam-placing one kind of shulker, ender chest or chest is not a base. *The combination and the
+  placement* make it a potential base.
+- Lone shulkers are not a base (there are many near the highways).
+- Uncommon placed blocks are a strong sign: you would not find obsidian in an ordinary Overworld chunk.
+- An uncommon block together with a stash-like placement of chests and some shulkers is about a 90%
+  case. With only one of those things the likelihood is much lower: a random player placing some
+  chests, or a random block.
+- Every base should be logged, but it has to really be one. Empty or looted stashes still count (the
+  dump never holds what is inside, so nothing changes for that).
+
+The three signals are computed from the dump alone, so a label is always something the model can
+see. The archetype a prototype chunk was built from does not decide its label; this does.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+SHULKER_SUFFIX = "_shulker_box"
+CHESTS = {"minecraft:chest", "minecraft:trapped_chest"}
+ENDER = "minecraft:ender_chest"
+
+#: Probability of a base by number of signals present (0, 1, 2, 3).
+PROBABILITY = (0.03, 0.12, 0.60, 0.92)
+#: The report threshold: report a chunk at or above this. With the table above only three signals do.
+REPORT_AT = 0.70
+
+# --- placement
+#: Storage blocks that touch on a face, as many as this in one group: a wall, a row, a packed cell.
+P_FACE_GROUP = 4
+#: Or this many storage blocks linked with at most one block of gap between neighbours: a messy heap.
+P_LOOSE_GROUP = 6
+
+# --- combination
+#: A second kind counts with at least this many blocks of it.
+M_SECOND_KIND = 2
+
+# --- uncommon blocks
+#: Overworld lava pools leave a little obsidian where water met them, so a few blocks are not a sign.
+U_OBSIDIAN = 16
+#: Blocks of the dimension's uncommon list (obsidian excluded) that together are a sign.
+U_OTHER = 4
+
+_OVERWORLD_UNCOMMON = {
+    # Placed by players only, in 1.12 Overworld terrain and structures. Left out on purpose, because
+    # world generation places them: bookshelf, stone bricks, planks, cobblestone, mossy cobblestone,
+    # torch, terracotta (mesas, temples), TNT (temples), farmland and crops (villages), glass panes
+    # (villages), rails (mineshafts), cobwebs, carpet (igloos).
+    "bed", "furnace", "lit_furnace", "enchanting_table", "anvil", "brewing_stand", "beacon", "hopper",
+    "glowstone", "netherrack", "quartz_block", "quartz_stairs", "concrete", "concrete_powder", "wool",
+    "glass", "stained_glass", "stained_glass_pane", "sea_lantern", "end_stone", "end_bricks",
+    "purpur_block", "nether_brick", "red_nether_brick", "magma", "soul_sand", "nether_wart",
+    "dispenser", "dropper", "piston", "sticky_piston", "observer", "redstone_lamp", "lit_redstone_lamp",
+    "emerald_block", "diamond_block", "gold_block", "iron_block", "crafting_table", "jukebox",
+    "noteblock", "daylight_detector", "end_rod",
+}
+
+_NETHER_UNCOMMON = {
+    # The Nether generates netherrack, quartz ore, glowstone, soul sand, gravel, magma, lava and
+    # fortresses (nether bricks, fences, stairs, nether wart). Overworld blocks there were brought.
+    "cobblestone", "stone", "stonebrick", "planks", "glass", "stained_glass", "glass_pane", "wool",
+    "concrete", "dirt", "grass", "log", "bed", "furnace", "lit_furnace", "crafting_table",
+    "enchanting_table", "anvil", "brewing_stand", "beacon", "hopper", "torch", "sea_lantern",
+    "quartz_block", "iron_block", "diamond_block", "gold_block", "emerald_block", "end_stone",
+    "purpur_block", "wooden_door", "iron_door", "ladder", "bookshelf", "dispenser", "dropper",
+    "piston", "sticky_piston", "observer",
+}
+
+
+@dataclass(frozen=True)
+class Signals:
+    placement: bool
+    combination: bool
+    uncommon: bool
+    # The numbers behind them, for the review page.
+    face_group: int
+    loose_group: int
+    kinds: dict
+    obsidian: int
+    uncommon_other: int
+
+    @property
+    def count(self) -> int:
+        return int(self.placement) + int(self.combination) + int(self.uncommon)
+
+    @property
+    def probability(self) -> float:
+        return PROBABILITY[self.count]
+
+    def short(self) -> str:
+        return "".join(c if on else "-" for c, on in (("P", self.placement), ("M", self.combination), ("U", self.uncommon)))
+
+
+def _kind(name: str) -> str | None:
+    if name.endswith(SHULKER_SUFFIX):
+        return "shulker"
+    if name in CHESTS:
+        return "chest"
+    if name == ENDER:
+        return "ender"
+    return None
+
+
+def _largest_group(cells: list[tuple[int, int, int]], reach: int, chebyshev: bool) -> int:
+    left = set(cells)
+    best = 0
+    while left:
+        start = left.pop()
+        stack, size = [start], 1
+        while stack:
+            x, y, z = stack.pop()
+            near = []
+            for other in left:
+                dx, dy, dz = abs(other[0] - x), abs(other[1] - y), abs(other[2] - z)
+                if chebyshev:
+                    linked = max(dx, dy, dz) <= reach
+                else:
+                    linked = dx + dy + dz == 1
+                if linked:
+                    near.append(other)
+            for other in near:
+                left.discard(other)
+                stack.append(other)
+                size += 1
+        best = max(best, size)
+    return best
+
+
+def signals(dump: dict) -> Signals:
+    cells = []
+    kinds = {"chest": 0, "shulker": 0, "ender": 0}
+    for name, x, y, z in dump.get("storage", []):
+        k = _kind(name)
+        if k is None:
+            continue
+        kinds[k] += 1
+        cells.append((x, y, z))
+
+    face = _largest_group(cells, 1, chebyshev=False)
+    loose = _largest_group(cells, 2, chebyshev=True)
+    placement = face >= P_FACE_GROUP or loose >= P_LOOSE_GROUP
+
+    present = sorted(kinds.values(), reverse=True)
+    combination = present[1] >= M_SECOND_KIND
+
+    blocks = dump.get("blocks", {})
+    uncommon_names = _NETHER_UNCOMMON if dump.get("dimension") == -1 else _OVERWORLD_UNCOMMON
+    obsidian = blocks.get("minecraft:obsidian", 0)
+    other = sum(n for name, n in blocks.items() if name.startswith("minecraft:") and name[10:] in uncommon_names)
+    uncommon = obsidian >= U_OBSIDIAN or other >= U_OTHER
+
+    return Signals(placement, combination, uncommon, face, loose, kinds, obsidian, other)
+
+
+def probability(dump: dict) -> float:
+    return signals(dump).probability

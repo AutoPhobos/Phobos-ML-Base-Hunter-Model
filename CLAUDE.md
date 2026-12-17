@@ -20,10 +20,10 @@ says there is something there. The user asked for **Mojo** as the language "if i
 
 | Stage | State |
 | --- | --- |
-| 1. Repository, formats, features, untrained model, trainer | **done** (2026-12-17); 13 checks pass |
+| 1. Repository, formats, features, untrained model, trainer | **done** (2026-12-17); 23 checks pass |
 | 2. The client writes dumps (`schema/dump-v1.md`) | **done** (2026-12-17), client `ChunkRecorder.kt`; seen in the client's testbed |
 | 3. Labelling real chunks | **in game**, the user's choice: `;auto base-hunt label base\|junk [here \| x z]`. Tooling done; no real labels yet |
-| 4. Training | a trial model on the prototype dataset (below); real data still needs stage 3 |
+| 4. Training | trial models on the prototype dataset, v2 labelled by the user's rule (below); real data still needs stage 3 |
 | 5. The client runs the model and reports only bases | not started |
 
 `models/untrained.pbhm` is random weights (`init`, seed 7). **Do not call it a model of
@@ -138,8 +138,46 @@ use.
   The value is in the review: whether the rules match 5b5t. The old rule was right on
   only 3 % of living bases, 0 % of farms, 33 % of ender chest spam and 52 % of shulker
   litter.
-- Waiting on the user's review of `review/prop-v1.html`, including its five questions.
-  The next version should add harder, overlapping cases once the definitions are agreed.
+- The user's answers to v1 (2026-12-17), which v2 is built on: empty or looted stashes
+  still count; "spam placing a certain shulker or ender chest or chest isnt a base. The
+  combination and the placement make it a potential base"; lone shulkers are not a base,
+  there are many near the highway axes, and the Base Hunter will later skip anything
+  within 5000 blocks of the axes; "every base should be logged but we need to make sure
+  that its really a base"; uncommon placed blocks (obsidian in an ordinary Overworld
+  chunk) are a strong sign, and "if a uncommon block occurs in a chunk with a stash like
+  placement of chest and some shulkers then thats a 90% case. If just one of these things
+  are given then the likelihood of a base is much lower".
+
+### v2: labels from a rule (2026-12-17)
+
+- `phobos_ml/rule.py` turns those answers into three signals read off the dump itself -
+  placement (P), combination (M), uncommon blocks for the dimension (U) - and a chance of a
+  base by how many are present: 3 %, 12 %, 60 %, 92 %. `REPORT_AT` = 0.7, so only all
+  three is reported. The constants are at the top of the file and the review page reads
+  them, so a change shows up there.
+- `prop.py` scenes are now only scenes (`Archetype.typical` is what was meant; `unsure` for
+  the two written to sit between). `to_dump` writes `signals` ("PMU", "P-U", ...),
+  `label_p` and `label`. Four scenes added: plain cluster (P+M), ender row (P), obsidian
+  build (U), bare shulker wall (P+U). 15 % of Overworld chunks get 1-12 natural obsidian.
+  Every chunk is at least 5000 blocks from both axes (`AXIS_GAP`).
+- Soft labels: `features.label_of` returns `label_p` when present; `build` drops
+  `label_p` when an in-game label is joined onto a dump. The Mojo loss is BCE on a
+  probability; `POSITIVE_AT` = 0.7 decides what counts as a base for metrics and counts;
+  `--threshold` fixes the threshold. **Train soft labels with `--pos-weight 1`**: the
+  automatic weight (about 5 here) multiplies every non-zero label's positive term and
+  pushes all chances up.
+- `models/prop-v2.pbhm`: test precision 0.90, recall 0.90, F1 0.90 at 0.7. Not 100 % like
+  v1, because the labels now sit on sharp edges (16 obsidian, groups of 4 and 6) that the
+  71 features only approximate - in particular there is no feature for the one-gap
+  "loose group". Adding the signals as features would be a schema change, which needs
+  the client, which is frozen.
+- **A model trained on rule-made labels learns the rule.** It cannot be better than the
+  rule. Real labelled chunks are what can move it past it.
+- Waiting on the user's review of `review/prop-v2.html`. Its questions: whether two strong
+  signals should be reported (stash walls in stone rooms, chest-only rooms, farms and
+  shulker-only walls are all left out today); whether neat placement of one kind is a
+  stash; the probability numbers; diagonal highways in the axis skip; cobblestone and
+  stone bricks underground as uncommon.
 
 ## Open questions for the user
 

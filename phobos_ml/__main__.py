@@ -46,6 +46,7 @@ def collect(paths: list[str]) -> tuple[list[dict], int]:
     for key, dump in newest.items():
         if key in labels:
             dump = dict(dump, label=labels[key])
+            dump.pop("label_p", None)  # a label given in game replaces any computed one
         dumps.append(dump)
     return dumps, label_records
 
@@ -68,7 +69,7 @@ def cmd_build(args) -> None:
     if not rows:
         raise SystemExit("no labelled dumps")
     formats.write_dataset(args.output, features.SCHEMA_VERSION, rows, labels)
-    bases = int(sum(labels))
+    bases = sum(1 for v in labels if v >= 0.7)
     print(f"{args.output}: {len(rows)} chunks ({bases} bases, {len(rows) - bases} not), "
           f"{features.N_FEATURES} features, {skipped} unlabelled skipped, {label_records} label records read")
 
