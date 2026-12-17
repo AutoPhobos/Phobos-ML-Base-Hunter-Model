@@ -124,7 +124,8 @@ def cmd_prop(args) -> None:
 
 
 def cmd_parity(args) -> None:
-    """The client's baseModelCheck file: fixtures and prototype chunks with this code's features and chances."""
+    """The client's baseModelCheck file: fixtures and prototype chunks with this code's features, the model's
+    chance and the rule's signals (which the client's Discord report explains)."""
     model = formats.read_model(args.model)
     dumps = [json.loads(line) for line in open(os.path.join(os.path.dirname(__file__), "..", "data", "fixtures", "chunks-v1.jsonl"))]
     dumps += prop.generate(args.count, args.seed)[:args.count]
@@ -133,7 +134,11 @@ def cmd_parity(args) -> None:
         for dump in dumps:
             dump = {k: v for k, v in dump.items() if k in keep}
             vec = features.extract(dump)
-            f.write(json.dumps({"dump": dump, "features": vec, "p": model_ref.probability(model, vec)}, separators=(",", ":")) + "\n")
+            sig = rule.signals(dump)
+            explained = {"signals": sig.short(), "p": sig.probability, "face": sig.face_group, "loose": sig.loose_group,
+                         "row": sig.row, "obsidian": sig.obsidian, "other": sig.uncommon_other, "room": sig.room}
+            f.write(json.dumps({"dump": dump, "features": vec, "p": model_ref.probability(model, vec), "rule": explained},
+                               separators=(",", ":")) + "\n")
     print(f"{args.output}: {len(dumps)} chunks with reference features and chances for {args.model}")
 
 
