@@ -126,7 +126,15 @@ class Prototype(unittest.TestCase):
                 self.assertTrue(all(v > 0 for v in dump["blocks"].values()), arch.name)
                 cx, cz = dump["chunk"]
                 self.assertTrue(max(abs(cx * 16), abs(cz * 16)) >= 30000, "outside the spawn square")
-                self.assertTrue(min(abs(cx * 16), abs(cz * 16)) >= prop.AXIS_GAP, "away from the axes")
+                self.assertFalse(prop.near_highway(cx * 16 + 8, cz * 16 + 8), "away from the axes and diagonals")
+
+    def test_the_highway_skip_covers_axes_and_diagonals(self):
+        from phobos_ml import prop
+        self.assertTrue(prop.near_highway(100000, 4999))        # an axis
+        self.assertTrue(prop.near_highway(-60000, -63000))      # a diagonal, 2121 blocks off it
+        self.assertTrue(prop.near_highway(60000, -66000))       # the other diagonal, 4243 off
+        self.assertFalse(prop.near_highway(60000, -68000))      # 5657 off
+        self.assertFalse(prop.near_highway(40000, 90000))
 
     def test_the_old_rule_reads_the_users_example_as_a_report(self):
         from phobos_ml import prop

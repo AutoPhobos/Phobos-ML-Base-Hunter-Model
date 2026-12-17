@@ -611,6 +611,12 @@ PRE_FILTER = 3
 AXIS_GAP = 5000
 
 
+def near_highway(x: float, z: float) -> bool:
+    """Within AXIS_GAP blocks of a highway: the two axes, or the two diagonals (user, 2026-12-17: "diagonals
+    too"). Distance is the straight-line distance to the line, so for a diagonal it is ||x| - |z|| / sqrt 2."""
+    return min(abs(x), abs(z)) < AXIS_GAP or abs(abs(x) - abs(z)) / 2 ** 0.5 < AXIS_GAP
+
+
 def build_one(arch: Archetype, rng: random.Random) -> dict:
     return build_with_blocks(arch, rng)[0]
 
@@ -623,12 +629,12 @@ def build_with_blocks(arch: Archetype, rng: random.Random) -> tuple[dict, Build]
         note = arch.build(b)
         if sum(1 for name in b.placed.values() if name in STORAGE) >= PRE_FILTER:
             break
-    # Outside the spawn square, where the bot reports, and at least AXIS_GAP from both axes, which the
+    # Outside the spawn square, where the bot reports, and at least AXIS_GAP from the axes and diagonals, which the
     # bot will skip (the highways' litter).
     while True:
         cx = rng.choice((-1, 1)) * rng.randint(AXIS_GAP // 16 + 1, 200000 // 16)
         cz = rng.choice((-1, 1)) * rng.randint(AXIS_GAP // 16 + 1, 200000 // 16)
-        if max(abs(cx), abs(cz)) * 16 >= 30000:
+        if max(abs(cx), abs(cz)) * 16 >= 30000 and not near_highway(cx * 16 + 8, cz * 16 + 8):
             break
     return b.to_dump(cx, cz, arch.name, arch.typical, note), b
 

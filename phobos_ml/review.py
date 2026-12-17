@@ -178,8 +178,8 @@ half of those chunks. Ender chests never count towards placement, so a neat ende
 reported either. The model learns the chance itself, not just yes or no. In every example below, <code>PMU</code> means all three,
 <code>P-U</code> placement and uncommon but no combination, and so on.</p>
 <p>Also from your answers: empty or looted stashes count the same (the client cannot see inside anyway);
-lone shulkers are not a base; every made-up chunk is at least 5000 blocks from both axes, which the bot will
-skip later.</p>
+lone shulkers are not a base; every made-up chunk is at least 5000 blocks from both axes and both diagonal highways,
+which the bot will skip later.</p>
 
 <h2>How to read the drawings</h2>
 <p>Each example is one chunk (16 by 16 blocks). Left: seen from above, the most important block in each column.
@@ -208,9 +208,7 @@ the rule.</p>
 
     out.append("""<h2>Questions for you</h2>
 <p>Your answers decided everything above. These are the places where they leave a gap.</p>
-<div class="q"><b>1. Highways.</b> Should the 5000-block skip cover the diagonal highways too, or only the
-four axes?</div>
-<div class="q"><b>2. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
+<div class="q"><b>1. Cobblestone and stone bricks.</b> They are left out of the uncommon list because dungeons,
 villages and strongholds generate them. Underground, a cobblestone room is usually a player's. Count it
 when it is not next to mossy cobblestone or a spawner?</div>
 """)
