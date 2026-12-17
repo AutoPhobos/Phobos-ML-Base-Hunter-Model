@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from . import features, formats, model_ref, synthetic
+from . import features, formats, model_ref, prop, synthetic
 
 
 def _read_dumps(paths: list[str]):
@@ -111,6 +111,29 @@ def cmd_synthetic(args) -> None:
     print(f"{args.output}: {args.count} synthetic dumps (seed {args.seed}) - for testing only")
 
 
+def cmd_prop(args) -> None:
+    dumps = prop.generate(args.count, args.seed)
+    with open(args.output, "w", encoding="utf-8") as f:
+        for dump in dumps:
+            f.write(json.dumps(dump, separators=(",", ":")) + "\n")
+    bases = sum(1 for d in dumps if d["label"] == "base")
+    print(f"{args.output}: {len(dumps)} prototype chunks ({bases} bases, {len(dumps) - bases} not), "
+          f"{len(prop.ARCHETYPES)} archetypes, seed {args.seed}")
+
+
+def cmd_review(args) -> None:
+    from . import review
+    model = formats.read_model(args.model) if args.model else None
+    eval_dumps = prop.generate(args.eval, args.seed)
+    train_text = ""
+    if args.train_log:
+        with open(args.train_log, encoding="utf-8") as f:
+            train_text = "\n".join(line.rstrip() for line in f if line.startswith(("dataset", "train ", "threshold", "validation", "test")))
+    with open(args.output, "w", encoding="utf-8") as f:
+        f.write(review.page(args.samples, model, eval_dumps, train_text))
+    print(f"{args.output}: review page, {args.samples} drawn examples per archetype, {len(eval_dumps)} chunks scored")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m phobos_ml")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -139,6 +162,21 @@ def main() -> None:
     g.add_argument("--bases", type=float, default=0.3, help="fraction that are bases")
     g.add_argument("-o", "--output", required=True)
     g.set_defaults(fn=cmd_synthetic)
+
+    pp = sub.add_parser("prop", help="the prototype dataset, built from the archetype definitions")
+    pp.add_argument("-n", "--count", type=int, default=6000)
+    pp.add_argument("--seed", type=int, default=1)
+    pp.add_argument("-o", "--output", required=True)
+    pp.set_defaults(fn=cmd_prop)
+
+    rv = sub.add_parser("review", help="an HTML page with every definition, drawn examples and per-archetype scores")
+    rv.add_argument("-o", "--output", required=True)
+    rv.add_argument("--model", help="a model trained on the prototype dataset, to score")
+    rv.add_argument("--train-log", help="the trainer's output, quoted on the page")
+    rv.add_argument("--samples", type=int, default=3)
+    rv.add_argument("--eval", type=int, default=3000, help="fresh chunks to score per method")
+    rv.add_argument("--seed", type=int, default=2, help="seed of the fresh chunks; differ from the training seed")
+    rv.set_defaults(fn=cmd_review)
 
     args = p.parse_args()
     args.fn(args)

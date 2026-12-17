@@ -115,6 +115,27 @@ The trainer splits the chunks 70 / 15 / 15:
   with the best F1 (ties go to fewer false reports).
 - **Test split:** never used for anything, so its numbers are the honest estimate.
 
+## The prototype dataset
+
+Until there are real labelled chunks, `phobos_ml/prop.py` builds them from written
+definitions: 8 kinds of base and 7 kinds of junk, each a rule plus a builder that places
+the blocks. `review/prop-v1.html` draws three examples of each kind, shows each rule, and
+compares the old fixed-threshold rule with a trial model. **It is waiting for review:**
+are the definitions what 5b5t looks like?
+
+```bash
+python3 -m phobos_ml prop -n 6000 --seed 1 -o data/prop-v1.jsonl
+```
+```bash
+python3 -m phobos_ml build data/prop-v1.jsonl -o data/prop-v1.pbhd
+```
+```bash
+build/phobos-model train data/prop-v1.pbhd -o models/prop-v1.pbhm
+```
+```bash
+python3 -m phobos_ml review -o review/prop-v1.html --model models/prop-v1.pbhm
+```
+
 ## Trying it on made-up data
 
 ```bash

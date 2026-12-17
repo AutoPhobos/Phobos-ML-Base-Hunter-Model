@@ -23,7 +23,7 @@ says there is something there. The user asked for **Mojo** as the language "if i
 | 1. Repository, formats, features, untrained model, trainer | **done** (2026-12-17); 13 checks pass |
 | 2. The client writes dumps (`schema/dump-v1.md`) | **done** (2026-12-17), client `ChunkRecorder.kt`; seen in the client's testbed |
 | 3. Labelling real chunks | **in game**, the user's choice: `;auto base-hunt label base\|junk [here \| x z]`. Tooling done; no real labels yet |
-| 4. Training on real data | not started: needs stage 3 |
+| 4. Training | a trial model on the prototype dataset (below); real data still needs stage 3 |
 | 5. The client runs the model and reports only bases | not started |
 
 `models/untrained.pbhm` is random weights (`init`, seed 7). **Do not call it a model of
@@ -112,6 +112,34 @@ never deletes a labelled chunk. `build` joins the two files.
 
 Pre-filter: Save Min Storage, 3 storage blocks (shulker, chest, trapped, ender; each half of
 a double chest counts), outside the skip square unless Save Inside Skip.
+
+## The prototype dataset (2026-12-17)
+
+The user decided, after talking it over with a contact (quicoys), to have Claude make the
+training data from written definitions rather than label chunks by hand first ("make a
+prop data set for me and ill have a look at it"). **Do not change the Phobos client for
+now** (user, 2026-12-17): the work stays in this repository until there is something to
+use.
+
+- `phobos_ml/prop.py`: 15 archetypes, 8 bases (stash wall, chest room, shulker pile,
+  living base, farm base, messy stash, bedrock stash, nether stash) and 7 not (ender chest
+  spam, spawn litter, shulker litter, desert temple, dungeons, stronghold, nether highway).
+  Each is a written rule (`Archetype.rule`) and a builder that places blocks into a
+  natural-terrain chunk. Each chunk is rebuilt until it passes the client's pre-filter
+  (3 storage blocks), and every dump carries `archetype` and `note`.
+- `python3 -m phobos_ml prop -n 6000 --seed 1 -o data/prop-v1.jsonl` makes it (not
+  committed: it regenerates exactly from the seed).
+- `python3 -m phobos_ml review -o review/prop-v1.html --model models/prop-v1.pbhm
+  --train-log <trainer output>` draws three examples per archetype (top and side views),
+  shows each rule, and scores the old fixed-threshold rule and the trial model per
+  archetype on 3000 fresh chunks (seed 2).
+- `models/prop-v1.pbhm` is the trial model on that data. **It scored 100 % on every
+  archetype, which says the archetypes do not overlap, not that the model is good.**
+  The value is in the review: whether the rules match 5b5t. The old rule was right on
+  only 3 % of living bases, 0 % of farms, 33 % of ender chest spam and 52 % of shulker
+  litter.
+- Waiting on the user's review of `review/prop-v1.html`, including its five questions.
+  The next version should add harder, overlapping cases once the definitions are agreed.
 
 ## Open questions for the user
 

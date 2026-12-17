@@ -108,6 +108,27 @@ class ClientFiles(unittest.TestCase):
         self.assertIsNone(by_chunk[(9, 9)]["label"])
 
 
+class Prototype(unittest.TestCase):
+    def test_every_archetype_builds_valid_prefiltered_chunks(self):
+        from phobos_ml import prop
+        import random
+        rng = random.Random(4)
+        for arch in prop.ARCHETYPES:
+            for _ in range(15):
+                dump = prop.build_one(arch, rng)
+                self.assertGreaterEqual(len(dump["storage"]), prop.PRE_FILTER, arch.name)
+                self.assertEqual(dump["label"], arch.label)
+                self.assertEqual(len(features.extract(dump)), features.N_FEATURES)
+                self.assertTrue(all(v > 0 for v in dump["blocks"].values()), arch.name)
+                cx, cz = dump["chunk"]
+                self.assertTrue(max(abs(cx * 16), abs(cz * 16)) >= 30000, "outside the spawn square")
+
+    def test_the_old_rule_reads_the_users_example_as_a_report(self):
+        from phobos_ml import prop
+        spam = load_jsonl(os.path.join(FIXTURES, "chunks-v1.jsonl"))[0]  # 17 ender chests
+        self.assertTrue(prop.old_rule(spam))
+
+
 class Formats(unittest.TestCase):
     def test_dataset_round_trip(self):
         rows = [features.extract(d) for d in synthetic.generate(20, seed=5)]
